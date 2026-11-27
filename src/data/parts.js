@@ -60,7 +60,7 @@ export const PARTS = {
       'Everything being joined here is already finished and tested. One bad joint scraps the dies and the memory together.',
       'Drawn far larger, and far fewer, than life.',
     ],
-    facts: [['Lost to failed packaging, per B200', 'about $1,000', 'Epoch AI']],
+    facts: [['Lost to failed packaging, per GPU', 'about $1,000', 'Epoch AI']],
   },
   interposer: {
     label: 'Silicon base',

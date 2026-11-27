@@ -191,10 +191,30 @@ function label(ctx, st, x, y, w, h) {
   ctx.restore();
 }
 
+const W = 1404;
+const H = 1612;
+
 export function drawFloorplan(side) {
-  const W = 1404;
-  const H = 1612;
   const [cv, ctx] = makeCanvas(W, H);
+  paint(ctx, side);
+  return cv;
+}
+
+/**
+ * One part of the floorplan, redrawn sharp at a higher magnification. `rect` is
+ * [x0, y0, x1, y1] in 0..1 of the die; the canvas comes out `width` pixels wide.
+ */
+export function drawFloorplanRegion(side, rect, width, { labels = true } = {}) {
+  const k = width / ((rect[2] - rect[0]) * W);
+  const [cv, ctx] = makeCanvas(Math.round(width), Math.round((rect[3] - rect[1]) * H * k));
+  ctx.scale(k, k);
+  ctx.translate(-rect[0] * W, -rect[1] * H);
+  paint(ctx, side, labels);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); // hand the canvas back in its own pixels
+  return cv;
+}
+
+function paint(ctx, side, labels = true) {
   const rand = rng(side === 'L' ? 11 : 23);
   ctx.fillStyle = '#1d1b28';
   ctx.fillRect(0, 0, W, H);
@@ -222,12 +242,11 @@ export function drawFloorplan(side) {
     ctx.strokeStyle = 'rgba(255,255,255,0.5)';
     ctx.lineWidth = 3;
     ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
-    label(ctx, st, x, y, w, h);
+    if (labels) label(ctx, st, x, y, w, h);
   }
   ctx.strokeStyle = '#77708f';
   ctx.lineWidth = 8;
   ctx.strokeRect(5, 5, W - 10, H - 10);
-  return cv;
 }
 
 /** Which block of a die sits under a point given in 0..1 canvas coordinates. */

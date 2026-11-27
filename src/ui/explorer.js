@@ -406,7 +406,8 @@ export function createExplorer({ stage, gpu, transistor }) {
     transistor: makeSet(TRANSISTOR_ORDER, TRANSISTOR, (id) => selectTPart(id)),
   };
 
-  function layoutCallouts(force = null) {
+  /** `force` shows one set of labels outside the hero; `src` is the model they point at. */
+  function layoutCallouts(force = null, src = null) {
     const wide = stage.w > 860;
     let live = wide ? force : null;
     let alpha = 1;
@@ -418,7 +419,7 @@ export function createExplorer({ stage, gpu, transistor }) {
       } else if (S.level === 'transistor') live = 'transistor';
     }
     for (const [name, set] of Object.entries(calloutSets)) {
-      const actor = name === 'package' ? gpu : transistor;
+      const actor = name === 'package' ? gpu : src || transistor;
       const on = name === live;
       const rows = [];
       if (on) {

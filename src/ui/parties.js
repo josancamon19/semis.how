@@ -167,7 +167,9 @@ export function createParties() {
   }
 
   // Which stages carry the most market value. One bar per stage, largest first, and each
-  // block in a bar is one company, so it is plain who is being added up.
+  // block in a bar is one company, so it is plain who is being added up. It comes after
+  // the diagram, as its own part of the page: the heading, key and filter above belong
+  // to the diagram alone.
   // Chip designers and data centers are left out: they are the customers of the chain,
   // and at $11 trillion each they would flatten every other bar.
   const LEFT_OUT = new Set(['design', 'buyers']);
@@ -178,7 +180,7 @@ export function createParties() {
   const top = ranked.length ? ranked[0].worth.total : 1;
   const chart = ranked.length
     ? el('div', { class: 'value' }, [
-        el('h3', { text: 'Where the market value sits' }),
+        el('h2', { text: 'Where the market value sits' }),
         el('p', {
           class: 'value-note',
           text: 'Each bar adds up what the stock market says the listed companies at one stage are worth. Each block in a bar is one company, named underneath. Biggest stage first.',
@@ -231,12 +233,12 @@ export function createParties() {
         ),
         el('p', {
           class: 'value-note small',
-          text: `Values at ${MARKET_DATE}. Whole companies are counted, so Samsung appears in full under memory, foundry and packaging, and TSMC under both foundry and packaging. Chip designers and data centers, the customers of this chain, are left out. Size is not the same as leverage: set these bars against the share bars below, where a small stage with one supplier stands out.`,
+          text: `Values at ${MARKET_DATE}. Whole companies are counted, so Samsung appears in full under memory, foundry and packaging, and TSMC under both foundry and packaging. Chip designers and data centers, the customers of this chain, are left out. Size is not the same as leverage: set these bars against the share bars above, where a small stage with one supplier stands out.`,
         }),
       ])
     : null;
 
-  root.append(...[head, chart, funnel].filter(Boolean));
+  root.append(...[head, funnel, chart].filter(Boolean));
   requestAnimationFrame(fitSegments);
   document.fonts?.ready.then(fitSegments);
 

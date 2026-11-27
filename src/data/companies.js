@@ -415,9 +415,9 @@ export const MONEY = [
   {
     col: 1,
     row: 5,
-    figure: 'about half',
-    text: 'of what a B200 costs to build is memory. Memory and packaging together are about two-thirds.',
-    src: 'Epoch AI',
+    figure: 'over half',
+    text: 'of what a B300 costs to build is memory, by our estimate. Add packaging and it is about three-quarters.',
+    src: 'Estimated from Epoch AI’s cost breakdown for Blackwell',
   },
   {
     col: 4,
@@ -430,8 +430,8 @@ export const MONEY = [
     col: 1,
     row: 6,
     figure: 'about $8,000',
-    text: 'is our estimate of what a B300 costs to make: the B200’s published $6,400, with half as much memory again. It sells for an estimated $37,500 to $53,000. The GPU dies, the part Nvidia designs, are a small share of the cost.',
-    src: 'Epoch AI for the B200; reseller quotes for the B300’s price',
+    text: 'is our estimate of what a B300 costs to make, built up from a published cost breakdown for Blackwell with the B300’s larger memory. It sells for an estimated $37,500 to $53,000. The GPU dies, the part Nvidia designs, are a small share of the cost.',
+    src: 'Epoch AI for the cost breakdown; reseller quotes for the price',
   },
   {
     col: 4,

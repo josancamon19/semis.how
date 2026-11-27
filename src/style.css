@@ -144,6 +144,8 @@ body.is-loading .layer {
   /* the lithography machine is long and dark: it stops clear of the text */
   body.in-journey[data-step='scanner'] #obj-layer,
   body.in-journey[data-step='print'] #obj-layer,
+  body.in-journey[data-step='pattern'] #obj-layer,
+  body.in-journey[data-step='transistor'] #obj-layer,
   body.in-journey[data-step='yield'] #obj-layer {
     -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 39.5%, #000 46%);
     mask-image: linear-gradient(90deg, transparent 0, transparent 39.5%, #000 46%);
@@ -1488,15 +1490,16 @@ body.in-journey #rail {
   scroll-margin-top: 5rem;
 }
 
+/* its own part of the page, after the diagram and exactly as wide */
 .value {
   max-width: 88rem;
-  margin: 0 auto 4.5rem;
-  padding: 0 0 0 calc(var(--col-left) - var(--gutter));
+  margin: 6.5rem auto 0;
+  padding: 0;
 }
-.value h3 {
-  font-size: 2.3rem;
-  line-height: 0.95;
-  margin-bottom: 0.6rem;
+.value h2 {
+  font-size: clamp(2.6rem, 4.3vw, 4.15rem);
+  line-height: 0.92;
+  margin-bottom: 1rem;
 }
 .value-note {
   max-width: 44rem;
@@ -1513,7 +1516,6 @@ body.in-journey #rail {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-width: 66rem;
   border-top: 2px solid var(--ink);
 }
 .value-rows li {

@@ -7,7 +7,7 @@ const _w = new V3();
 const _p = {};
 
 /** A "U" cross-section in the z-y plane, extruded along x and centred on x = 0. */
-function uShape(outerHalf, top, innerHalf, innerTop, bottom, length) {
+export function uShape(outerHalf, top, innerHalf, innerTop, bottom, length) {
   const s = new THREE.Shape();
   s.moveTo(-outerHalf, bottom);
   s.lineTo(-innerHalf, bottom);
@@ -27,18 +27,25 @@ function uShape(outerHalf, top, innerHalf, innerTop, bottom, length) {
 /**
  * One fin transistor: the switch every chip is made of.
  * The gate wraps the channel on three sides, as on the 4NP process.
+ *
+ * On its own it stands on a small slab of silicon. Inside the larger pattern (see
+ * pattern.js) it is one crossing among many: there the slab is left out and the fin
+ * runs on to its neighbours. Every part is tagged with the printed layer it belongs to.
  */
-export function createTransistor() {
+export function createTransistor({ finLength = 4.4, slab = true } = {}) {
   const group = new THREE.Group();
   const edge = inkLine(0.55);
   const types = {};
   const pickables = [];
+  const parts = [];
   const type = (id) => (types[id] ||= { id, mats: [], glow: 0, target: 0, anchor: new V3() });
 
-  function add(typeId, geo, material, pos) {
+  function add(typeId, geo, material, pos, layer) {
     const mesh = new THREE.Mesh(geo, material);
     if (pos) mesh.position.set(pos[0], pos[1], pos[2]);
     mesh.castShadow = mesh.receiveShadow = true;
+    mesh.userData.layer = layer;
+    parts.push(mesh);
     addEdges(mesh, edge);
     group.add(mesh);
     if (typeId) {
@@ -51,29 +58,31 @@ export function createTransistor() {
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
   // bulk silicon and the oxide that isolates neighbouring fins
-  add(null, box(5.6, 0.7, 3.6), solid(C.silicon), [0, 0.35, 0]);
-  add(null, box(5.6, 0.45, 3.6), solid(C.oxide, { roughness: 0.5 }), [0, 0.925, 0]);
+  if (slab) {
+    add(null, box(5.6, 0.7, 3.6), solid(C.silicon), [0, 0.35, 0], 'base');
+    add(null, box(5.6, 0.45, 3.6), solid(C.oxide, { roughness: 0.5 }), [0, 0.925, 0], 'base');
+  }
 
   // channel: a thin fin of silicon
   const finMat = solid(0x8fa3b5, { roughness: 0.5 });
-  add('channel', box(4.4, 1.25, 0.34), finMat, [0, 1.325, 0]);
+  add('channel', box(finLength, 1.25, 0.34), finMat, [0, 1.325, 0], 'fin');
   type('channel').anchor.set(2.2, 1.7, 0.17);
 
   // insulator, then the two metals of the gate, nested around the fin
   const insMat = solid(C.hafnium, { roughness: 0.5 });
-  add('insulator', uShape(0.25, 2.03, 0.17, 1.95, 1.15, 1.1), insMat);
+  add('insulator', uShape(0.25, 2.03, 0.17, 1.95, 1.15, 1.1), insMat, null, 'gate');
   type('insulator').anchor.set(0.55, 1.62, 0.21);
 
   const tinMat = solid(C.tin, { metalness: 0.5, roughness: 0.4 });
   const wMat = solid(C.tungsten, { metalness: 0.5, roughness: 0.45 });
-  add('gate', uShape(0.32, 2.1, 0.25, 2.03, 1.15, 1.05), tinMat);
-  add('gate', uShape(1.3, 2.45, 0.32, 2.1, 1.15, 1.0), wMat);
+  add('gate', uShape(0.32, 2.1, 0.25, 2.03, 1.15, 1.05), tinMat, null, 'gate');
+  add('gate', uShape(1.3, 2.45, 0.32, 2.1, 1.15, 1.0), wMat, null, 'gate');
   type('gate').anchor.set(0.5, 2.0, 0.95);
 
   // source and drain, grown on the fin either side of the gate
   const sdMat = solid(C.epi, { roughness: 0.55 });
   for (const sx of [-1, 1]) {
-    const m = add('sd', box(1.25, 0.8, 0.8), sdMat, [sx * 1.5, 1.72, 0]);
+    const m = add('sd', box(1.25, 0.8, 0.8), sdMat, [sx * 1.5, 1.72, 0], 'sd');
     m.rotation.x = Math.PI / 4;
   }
   type('sd').anchor.set(1.5, 1.45, 0.42);
@@ -81,14 +90,14 @@ export function createTransistor() {
   // contacts and copper wiring stacked above
   const plugMat = solid(0x6f7982, { metalness: 0.5, roughness: 0.45 });
   const cuMat = solid(C.copper, { metalness: 0.6, roughness: 0.38 });
-  add('wiring', box(0.55, 1.05, 0.55), plugMat, [-1.5, 2.725, 0]);
-  add('wiring', box(0.55, 1.05, 0.55), plugMat, [1.5, 2.725, 0]);
-  add('wiring', box(0.5, 0.8, 0.5), plugMat, [0, 2.85, -0.8]);
-  add('wiring', box(0.7, 0.35, 2.6), cuMat, [-1.5, 3.425, 0.7]);
-  add('wiring', box(0.7, 0.35, 2.6), cuMat, [1.5, 3.425, 0.7]);
-  add('wiring', box(0.7, 0.35, 1.6), cuMat, [0, 3.425, -1.3]);
-  add('wiring', box(0.4, 0.35, 0.4), cuMat, [1.5, 3.775, 1.5]);
-  add('wiring', box(4.6, 0.35, 0.7), cuMat, [0.2, 4.125, 1.5]);
+  add('wiring', box(0.55, 1.05, 0.55), plugMat, [-1.5, 2.725, 0], 'contact');
+  add('wiring', box(0.55, 1.05, 0.55), plugMat, [1.5, 2.725, 0], 'contact');
+  add('wiring', box(0.5, 0.8, 0.5), plugMat, [0, 2.85, -0.8], 'contact');
+  add('wiring', box(0.7, 0.35, 2.6), cuMat, [-1.5, 3.425, 0.7], 'm1');
+  add('wiring', box(0.7, 0.35, 2.6), cuMat, [1.5, 3.425, 0.7], 'm1');
+  add('wiring', box(0.7, 0.35, 1.6), cuMat, [0, 3.425, -1.3], 'm1');
+  add('wiring', box(0.4, 0.35, 0.4), cuMat, [1.5, 3.775, 1.5], 'm2');
+  add('wiring', box(4.6, 0.35, 0.7), cuMat, [0.2, 4.125, 1.5], 'm2');
   type('wiring').anchor.set(2.5, 4.125, 1.15);
 
   // ---- charge carriers: drawn on top of everything, like a schematic ----
@@ -173,6 +182,8 @@ export function createTransistor() {
     groundY: -0.01,
     types,
     pickables,
+    parts,
+    carriers: [rim, core],
     state,
     setOn(on) {
       state.on = on;

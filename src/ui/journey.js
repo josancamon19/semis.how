@@ -35,6 +35,35 @@ const SCANNER_TEXT = {
   end: ['About 70 a year', 'That is all of them, for every chip factory in the world. ASML expects to build just over 100 a year by 2030.'],
 };
 
+// What the pattern step says: at the die, through the zoom, and as the layers go on.
+const PATTERN_TEXT = {
+  die: ['One die', 'One copy of the pattern, about as large as the machine can print in one exposure: 26 by 33 millimetres. It holds about 100 billion transistors.'],
+  flat: ['The pattern is flat', 'Seen from above, this is all of it: strips and squares, the same few shapes over and over. Twenty transistors are in view.'],
+  stack: ['One drawing per layer', 'Lift them apart and the pattern is a short stack of flat drawings, each printed from its own mask. A real chip has dozens.'],
+  build: [null, 'Light only marks where. After each exposure the fab etches material away, or lays it down, wherever the drawing says. Then the next drawing goes on top.'],
+  built: ['Flat drawings, stacked into 3D', 'Transistors at the bottom, copper wiring above. A real chip carries on up through more than ten layers of wiring.'],
+};
+// What it says on the way in, by how wide the view still is (in nanometres).
+const ZOOM_TEXT = [
+  [2.6e6, 'The die is blocks. Inside each purple one is a tile, repeated twenty times.'],
+  [3.5e5, 'One tile: math units, a small fast scratchpad memory and a scheduler.'],
+  [1.0e4, 'Blocks inside blocks. A human hair is about 70 micrometres thick.'],
+  [600, 'Rows of cells, each a handful of transistors. A red blood cell is about 8 micrometres across.'],
+  [0, 'Narrower than one wave of visible light, which is why printing it takes a far shorter wavelength.'],
+];
+const SWITCH_TEXT = {
+  arrive: ['A gate crossing a fin', 'Each crossing is one transistor. The fin stands up so the gate can wrap it on three sides. That grip is what lets a switch this small turn fully off.'],
+  on: ['Voltage on: current flows', 'Charge is pulled into the fin under the gate and crosses from source to drain.'],
+  off: ['Voltage off: blocked', 'The channel closes. Charge piles up at the gate and waits.'],
+};
+/** "1.8 mm across", "70 micrometres across", "290 nanometres across": two figures, no more. */
+function across(nm) {
+  const two = (x) => (x >= 100 ? Math.round(x / 10) * 10 : x >= 10 ? Math.round(x) : Math.round(x * 10) / 10);
+  if (nm >= 1e6) return `${two(nm / 1e6)} mm across`;
+  if (nm >= 1e3) return `${two(nm / 1e3)} micrometres across`;
+  return `${two(nm)} nanometres across`;
+}
+
 const _v = new THREE.Vector3();
 const _p = {};
 
@@ -115,7 +144,9 @@ function buildStep(s, i) {
  * which canvas, which light, where the globe looks, how far each animation has run.
  */
 export function createJourney({ stage, actors, explorer, places, arcs }) {
-  const { gpu, ingot, fab, scanner, rack, transistor } = actors;
+  const { gpu, ingot, fab, scanner, rack, pattern } = actors;
+  // the transistor the journey switches: the one inside the pattern, not the hero's
+  const transistor = pattern.toi;
   const reduced = prefersReducedMotion();
   const dom = {
     journey: document.getElementById('journey'),
@@ -505,14 +536,25 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
           else if (r.phase === 1) setReadout('yield', `${r.small}% good`, `Cut into phone-size dies: ${r.smallCount} of them, ${r.dust} dust particles.`);
           else setReadout('yield', `${r.big}% good`, `Cut into GPU-size dies: ${r.bigCount} of them, the same ${r.dust} particles. A simulation, not a real yield figure.`);
         }
-      } else if (seg.actor === 'transistor') {
-        Object.assign(stage.rig, { tx: 0, ty: 2.25, tz: 0, yaw: 0.86 - u * 0.34, pitch: 0.34, dist: 31, fov: 20 });
-        transistor.setHover(null);
-        transistor.setSelected(null);
-        if (!gateManual) {
-          const on = !(u > 0.4 && u < 0.7);
-          transistor.setOn(on);
-          if (gateBox && gateBox.checked !== on) gateBox.checked = on;
+      } else if (seg.actor === 'pattern') {
+        const mode = seg.step.mode;
+        pattern.set(mode, u);
+        pattern.pose(mode, u, stage.rig, stage.w <= 860);
+        const r = pattern.readout;
+        if (mode === 'pattern') {
+          if (r.phase === 'zoom') setReadout('pattern', across(r.nm), ZOOM_TEXT.find(([min]) => r.nm >= min)[1]);
+          else if (r.phase === 'build') setReadout('pattern', `${r.layer} of 5: ${r.name}`, PATTERN_TEXT.build[1]);
+          else setReadout('pattern', ...PATTERN_TEXT[r.phase]);
+        } else {
+          transistor.setHover(null);
+          transistor.setSelected(null);
+          if (!gateManual) {
+            // on as you arrive, off for a stretch, then on again
+            const on = u > 0.14 && !(u > 0.52 && u < 0.76);
+            transistor.setOn(on);
+            if (gateBox && gateBox.checked !== on) gateBox.checked = on;
+          }
+          setReadout('switch', ...SWITCH_TEXT[r.phase === 'arrive' ? 'arrive' : transistor.state.on ? 'on' : 'off']);
         }
       } else if (seg.actor === 'gpu') {
         const a = span(u, 0.02, 0.95);
@@ -530,21 +572,26 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
         rack.set(u);
         rack.pose(u, stage.rig);
       }
-      if (seg.actor !== 'transistor') gateManual = false;
+      if (seg.step.id !== 'transistor') gateManual = false;
     }
   }
 
   /** After the frame is drawn: labels that follow things in the 3D scene. */
   function post() {
     const seg = S.seg;
-    // the transistor keeps its named parts when it appears in the journey
-    if (!seg.hero) explorer.post(seg.actor === 'transistor' && S.objOp > 0.9 ? 'transistor' : null);
+    // the transistor gets its named parts once the camera has closed in on it
+    if (!seg.hero) explorer.post(seg.step?.id === 'transistor' && S.objOp > 0.9 && S.u > 0.2 ? 'transistor' : null, transistor);
     if (seg.view === 'object' && !seg.hero && S.objOp > 0.9 && stage.w > 860) {
       const u = S.u;
       if (seg.actor === 'scanner') {
         for (const g of scanner.tagsAt(u)) {
           stage.project(_v.copy(g.at), _p);
           tag(`scan:${g.id}`, _p.x, _p.y, g.dir, null, g.text);
+        }
+      } else if (seg.actor === 'pattern') {
+        for (const g of pattern.tags()) {
+          stage.project(_v.copy(g.at), _p);
+          tag(`pat:${g.id}`, _p.x, _p.y, g.dir, null, g.text);
         }
       } else if (seg.actor === 'fab' && seg.step.mode !== 'test' && u > 0.05 && u < 0.95) {
         for (const g of fab.tags) {

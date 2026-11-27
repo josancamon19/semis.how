@@ -9,6 +9,7 @@ import { createTransistor } from './three/transistor.js';
 import { createIngot } from './three/ingot.js';
 import { createFab } from './three/fab.js';
 import { createScanner } from './three/scanner.js';
+import { createPattern } from './three/pattern.js';
 import { createRack } from './three/rack.js';
 import { PLACES, ARCS } from './data/geo.js';
 import { createExplorer } from './ui/explorer.js';
@@ -33,6 +34,7 @@ async function boot() {
     ingot: stage.add('ingot', createIngot()),
     fab: stage.add('fab', createFab()),
     scanner: stage.add('scanner', createScanner()),
+    pattern: stage.add('pattern', createPattern()),
     rack: stage.add('rack', createRack()),
   };
   stage.show('gpu');
