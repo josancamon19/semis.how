@@ -8,6 +8,25 @@ import { openCompany, chip } from './popover.js';
 const NS = 'http://www.w3.org/2000/svg';
 const FILTER = ['TW', 'JP', 'KR', 'NL', 'DE', 'US', 'CN'];
 
+// What to call a company where its full name will not fit inside its block of a bar.
+const SHORT = {
+  amat: 'Applied',
+  lam: 'Lam',
+  tel: 'TEL',
+  siemens: 'Siemens',
+  samsung: 'Samsung',
+  foxconn: 'Foxconn',
+  ase: 'ASE',
+  shinetsu: 'Shin-Etsu',
+  mitsuikinzoku: 'Mitsui',
+  mgc: 'MGC',
+  kantodenka: 'Kanto Denka',
+  wacker: 'Wacker',
+  hoshine: 'Hoshine',
+  nanya: 'Nan Ya',
+  peric: 'Peric',
+};
+
 const shortListing = (c) =>
   c.status === 'public'
     ? c.listing
@@ -184,11 +203,29 @@ export function createParties() {
   // Chip designers and data centers are left out: they are the customers of the chain,
   // and at $11 trillion each they would flatten every other bar.
   const LEFT_OUT = new Set(['design', 'buyers']);
-  const ranked = STAGES.filter((s) => !LEFT_OUT.has(s.id))
-    .map((s) => ({ s, worth: groupValue(s.companies.map(([id]) => id)) }))
-    .filter((r) => r.worth.n)
-    .sort((a, b) => b.worth.total - a.worth.total);
+  // Foundry and packaging are mostly the same companies, so they share one bar. Counted
+  // apart, TSMC, Samsung and Intel would each be added up twice.
+  const TOGETHER = [{ ids: ['foundry', 'packaging'], what: 'Prints the dies, then joins dies and memory into one package. Mostly the same companies do both.' }];
+  const bars = [];
+  for (const s of STAGES) {
+    if (LEFT_OUT.has(s.id)) continue;
+    const joined = TOGETHER.find((t) => t.ids.includes(s.id));
+    if (joined && joined.ids[0] !== s.id) continue; // already in the bar its partner started
+    const stages = joined ? joined.ids.map((id) => STAGES.find((x) => x.id === id)) : [s];
+    // every company once, under the first of these stages it appears in
+    const members = [];
+    for (const st of stages) {
+      for (const [id, role] of st.companies) {
+        if (!members.some((m) => m.id === id)) members.push({ id, role, stage: st.id, c: COMPANIES[id], cap: MARKET[id]?.cap });
+      }
+    }
+    members.sort((p, q) => (q.cap ?? -1) - (p.cap ?? -1));
+    bars.push({ stages, what: joined ? joined.what : s.what, members, worth: groupValue(members.map((m) => m.id)) });
+  }
+  const ranked = bars.filter((b) => b.worth.n).sort((a, b) => b.worth.total - a.worth.total);
   const top = ranked.length ? ranked[0].worth.total : 1;
+  const lower = (t) => t[0].toLowerCase() + t.slice(1);
+  const point = (seg, on) => seg.closest('li').querySelector(`.vcos [data-id="${seg.dataset.id}"]`)?.classList.toggle('is-hot', on);
   const chart = ranked.length
     ? el('div', { class: 'value' }, [
         el('h2', { text: 'Where the market value sits' }),
@@ -199,14 +236,19 @@ export function createParties() {
         el(
           'ol',
           { class: 'value-rows' },
-          ranked.map(({ s, worth }) => {
-            const members = s.companies
-              .map(([id, role]) => ({ id, role, c: COMPANIES[id], cap: MARKET[id]?.cap }))
-              .sort((p, q) => (q.cap ?? -1) - (p.cap ?? -1));
+          ranked.map(({ stages, what, members, worth }) => {
             const listed = members.filter((m) => m.cap != null);
             const unlisted = members.filter((m) => m.cap == null);
             return el('li', {}, [
-              el('div', { class: 'vname' }, [el('a', { href: `#stage-${s.id}`, text: s.name }), el('span', { text: s.what })]),
+              el('div', { class: 'vname' }, [
+                // "Foundry and packaging": each name goes to its own stage in the diagram
+                el(
+                  'b',
+                  { class: 'vtitle' },
+                  stages.flatMap((st, i) => [i ? ' and ' : null, el('a', { href: `#stage-${st.id}`, text: i ? lower(st.name) : st.name })])
+                ),
+                el('span', { text: what }),
+              ]),
               el(
                 'div',
                 { class: 'vtrack' },
@@ -223,19 +265,25 @@ export function createParties() {
                         title: `${m.c.name}: ${formatCap(m.cap)}`,
                         'aria-label': `${m.c.name}, ${formatCap(m.cap)}`,
                         'aria-expanded': 'false',
+                        dataset: { id: m.id },
                         onclick: (e) => {
                           e.stopPropagation();
-                          openCompany(e.currentTarget, m.id, m.role, s.id);
+                          openCompany(e.currentTarget, m.id, m.role, m.stage);
                         },
+                        // a block too small to carry its name lights the name up underneath
+                        onmouseenter: (e) => point(e.currentTarget, true),
+                        onmouseleave: (e) => point(e.currentTarget, false),
+                        onfocus: (e) => point(e.currentTarget, true),
+                        onblur: (e) => point(e.currentTarget, false),
                       },
-                      el('span', { text: m.c.name })
+                      el('span', { text: m.c.name, dataset: { full: m.c.name, short: SHORT[m.id] || '' } })
                     )
                   )
                 )
               ),
               el('b', { class: 'vtotal', text: formatCap(worth.total) }),
               el('p', { class: 'vcos' }, [
-                listed.map((m) => `${m.c.name} ${formatCap(m.cap)}`).join(', '),
+                ...listed.flatMap((m, i) => [i ? ', ' : null, el('span', { dataset: { id: m.id }, text: `${m.c.name} ${formatCap(m.cap)}` })]),
                 unlisted.length ? `. Not listed, so not counted: ${unlisted.map((m) => m.c.name).join(', ')}` : '',
                 '.',
               ]),
@@ -244,7 +292,7 @@ export function createParties() {
         ),
         el('p', {
           class: 'value-note small',
-          text: `Values at ${MARKET_DATE}. Whole companies are counted, so Samsung appears in full under memory, foundry and packaging, and TSMC under both foundry and packaging. Chip designers and data centers, the customers of this chain, are left out. Size is not the same as leverage: set these bars against the share bars above, where a small stage with one supplier stands out.`,
+          text: `Values at ${MARKET_DATE}. Foundry and packaging share a bar because mostly the same companies do both, and each is counted once. Whole companies are counted, so Samsung appears in full under memory as well. Chip designers and data centers, the customers of this chain, are left out. Size is not the same as leverage: set these bars against the share bars above, where a small stage with one supplier stands out.`,
         }),
       ])
     : null;
@@ -261,11 +309,18 @@ export function createParties() {
     return { ...l, p };
   });
 
+  /**
+   * Each block carries its company's name if it fits, on two lines if need be; a shorter
+   * name if that fits; otherwise none, and the list underneath names it.
+   */
   function fitSegments() {
     for (const seg of root.querySelectorAll('.vseg')) {
       const label = seg.firstElementChild;
+      const fits = () => label.offsetWidth <= seg.clientWidth && label.offsetHeight <= seg.clientHeight;
       seg.classList.remove('is-tight');
-      seg.classList.toggle('is-tight', label.offsetWidth > seg.clientWidth);
+      label.textContent = label.dataset.full;
+      if (!fits() && label.dataset.short) label.textContent = label.dataset.short;
+      seg.classList.toggle('is-tight', !fits());
     }
   }
 
