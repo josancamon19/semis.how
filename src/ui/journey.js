@@ -7,13 +7,6 @@ import { el, clamp, lerp, smoothstep, span, damp, easeInOutCubic, prefersReduced
 import { whoList } from './popover.js';
 
 const AMB_RGB = { day: [238, 241, 240], yellow: [242, 199, 58], dark: [14, 17, 20] };
-const FAB_TAG_TEXT = {
-  tin: 'Tin droplets',
-  laser: 'Laser, from Trumpf',
-  mirrors: 'Mirrors, from Zeiss',
-  mask: 'Mask, carrying the pattern',
-  wafer: 'Wafer, stepping under the light',
-};
 const COWOS_TAGS = [
   ['W', 'interposer', 'Wafer: the silicon base', 0],
   ['C', 'dies', 'Chips: dies and memory', 0.12],
@@ -34,10 +27,12 @@ const WAFER_TEXT = {
 // What the lithography step says as you go round the machine and then into it.
 const SCANNER_TEXT = {
   size: ['The size of a bus', 'About 100,000 parts and two kilometres of cable. It reaches the fab in some 40 freight containers and is put together on site.'],
-  laser: ['The laser is downstairs', 'The laser that powers it comes from Trumpf. It sits on the floor below the cleanroom, and its beam is piped up into the machine.'],
-  light: ['Make the light', 'About 50,000 droplets of molten tin fall every second. The laser hits each one twice, and it flashes into a plasma that gives off EUV light: 13.5 nanometres, far shorter than any light used before it.'],
+  laser: ['The laser is downstairs', 'The laser that powers it comes from Trumpf. It sits on the floor below the cleanroom, and its beam is carried up to the machine in a sealed tube.'],
+  open: ['Take the covers off', 'Air absorbs this light, so its whole path runs in a vacuum: the source at one end, the wafer at the other.'],
+  light: ['Make the light', 'About 50,000 droplets of molten tin cross the chamber every second. The laser hits each one twice, and it flashes into a plasma that gives off EUV light: 13.5 nanometres, far shorter than any light used before it.'],
   mirrors: ['No glass, only mirrors', 'Nothing transparent can focus this light, so there is not one lens. Mirrors from Zeiss steer it, each coated in over 100 layers. Scaled up to the size of Germany, their tallest bump would be about a tenth of a millimetre.'],
-  print: ['Print', 'The light bounces off the mask, picks up the pattern, and lands on the wafer four times smaller. Each flash of the field prints one die.'],
+  print: ['Print', 'The light bounces off the mask, picks up the pattern, and lands on the wafer four times smaller. Mask and wafer slide past each other in step while it prints.'],
+  end: ['About 70 a year', 'That is all of them, for every chip factory in the world. ASML expects to build just over 100 a year by 2030.'],
 };
 
 const _v = new THREE.Vector3();
@@ -120,7 +115,7 @@ function buildStep(s, i) {
  * which canvas, which light, where the globe looks, how far each animation has run.
  */
 export function createJourney({ stage, actors, explorer, places, arcs }) {
-  const { gpu, ingot, fab, rack, transistor } = actors;
+  const { gpu, ingot, fab, scanner, rack, transistor } = actors;
   const reduced = prefersReducedMotion();
   const dom = {
     journey: document.getElementById('journey'),
@@ -400,7 +395,6 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
       }
     }
     if (!seg.step) P.target = 0;
-    if (seg.step?.mode === 'machine') objOp *= fab.dipAt(u);
     const peek = seg.step ? easeInOutCubic(P.k) : 0;
     const showGlobe = globeOp > 0.004;
     S.objOp = objOp;
@@ -451,6 +445,7 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     // ----- page state -----
     put('hero', !!seg.hero, (v) => document.body.classList.toggle('in-hero', v));
     put('inj', !!seg.step, (v) => document.body.classList.toggle('in-journey', v));
+    put('step', seg.step ? seg.step.id : '', (v) => (document.body.dataset.step = v));
     put('rail', seg.step ? seg.si : -1, (v) => railLinks.forEach((a, i) => (i === v ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'))));
     explorer.setActive(!!seg.hero);
 
@@ -491,21 +486,20 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
         const r = ingot.readout;
         const [big, small] = WAFER_TEXT[r.stage];
         setReadout('wafer', big || `Melt it: ${r.temp.toLocaleString('en-US')} °C`, small);
+      } else if (seg.actor === 'scanner') {
+        scanner.set(u);
+        scanner.pose(u, stage.rig, stage.w <= 860);
+        setReadout('scanner', ...SCANNER_TEXT[scanner.readout.phase]);
       } else if (seg.actor === 'fab') {
-        stage.ground.position.y = seg.step.mode === 'machine' && u < fab.cut ? -4.42 : -0.01;
-        if (seg.step.mode === 'machine') {
-          fab.setMachine(u);
-          fab.pose('machine', u, stage.rig);
-          setReadout('scanner', ...SCANNER_TEXT[fab.readout.phase]);
-        } else if (seg.step.mode === 'print') {
+        if (seg.step.mode === 'print') {
           fab.setPrint(u);
-          fab.pose('print', u, stage.rig);
+          fab.pose('print', u, stage.rig, stage.w <= 860);
           const r = fab.readout;
           if (r.done) setReadout('print', 'Three layers down', 'A real chip takes dozens.');
           else setReadout('print', `Layer ${r.layer} of 3`, `Exposure ${r.shot} of ${r.shots}. A real chip takes dozens of layers.`);
         } else {
           fab.setTest(u);
-          fab.pose('test', u, stage.rig);
+          fab.pose('test', u, stage.rig, stage.w <= 860);
           const r = fab.readout;
           if (r.phase === 0) setReadout('yield', 'A finished wafer', 'Now let a little dust land on it.');
           else if (r.phase === 1) setReadout('yield', `${r.small}% good`, `Cut into phone-size dies: ${r.smallCount} of them, ${r.dust} dust particles.`);
@@ -547,16 +541,15 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     if (!seg.hero) explorer.post(seg.actor === 'transistor' && S.objOp > 0.9 ? 'transistor' : null);
     if (seg.view === 'object' && !seg.hero && S.objOp > 0.9 && stage.w > 860) {
       const u = S.u;
-      if (seg.actor === 'fab' && seg.step.mode === 'machine' && u < fab.cut) {
-        for (const g of fab.outsideTags) {
-          if (u < g.from) continue;
+      if (seg.actor === 'scanner') {
+        for (const g of scanner.tagsAt(u)) {
           stage.project(_v.copy(g.at), _p);
-          tag(`fab:${g.id}`, _p.x, _p.y, g.dir, null, g.text);
+          tag(`scan:${g.id}`, _p.x, _p.y, g.dir, null, g.text);
         }
       } else if (seg.actor === 'fab' && seg.step.mode !== 'test' && u > 0.05 && u < 0.95) {
         for (const g of fab.tags) {
           stage.project(_v.copy(g.at), _p);
-          tag(`fab:${g.id}`, _p.x, _p.y, g.dir, null, FAB_TAG_TEXT[g.id]);
+          tag(`fab:${g.id}`, _p.x, _p.y, g.dir, null, g.text);
         }
       } else if (seg.actor === 'rack') {
         for (const g of rack.tags) {

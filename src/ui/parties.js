@@ -168,7 +168,11 @@ export function createParties() {
 
   // Which stages carry the most market value. One bar per stage, largest first, and each
   // block in a bar is one company, so it is plain who is being added up.
-  const ranked = STAGES.map((s) => ({ s, worth: groupValue(s.companies.map(([id]) => id)) }))
+  // Chip designers and data centers are left out: they are the customers of the chain,
+  // and at $11 trillion each they would flatten every other bar.
+  const LEFT_OUT = new Set(['design', 'buyers']);
+  const ranked = STAGES.filter((s) => !LEFT_OUT.has(s.id))
+    .map((s) => ({ s, worth: groupValue(s.companies.map(([id]) => id)) }))
     .filter((r) => r.worth.n)
     .sort((a, b) => b.worth.total - a.worth.total);
   const top = ranked.length ? ranked[0].worth.total : 1;
@@ -227,7 +231,7 @@ export function createParties() {
         ),
         el('p', {
           class: 'value-note small',
-          text: `Values at ${MARKET_DATE}. Whole companies are counted, so Samsung appears in full under memory, foundry and packaging, and Amazon and Alphabet under both designers and data centers. Size is not the same as leverage: set these bars against the share bars below, where a small stage with one supplier stands out.`,
+          text: `Values at ${MARKET_DATE}. Whole companies are counted, so Samsung appears in full under memory, foundry and packaging, and TSMC under both foundry and packaging. Chip designers and data centers, the customers of this chain, are left out. Size is not the same as leverage: set these bars against the share bars below, where a small stage with one supplier stands out.`,
         }),
       ])
     : null;

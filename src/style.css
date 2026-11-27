@@ -141,6 +141,13 @@ body.is-loading .layer {
     -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 31%, #000 41%);
     mask-image: linear-gradient(90deg, transparent 0, transparent 31%, #000 41%);
   }
+  /* the lithography machine is long and dark: it stops clear of the text */
+  body.in-journey[data-step='scanner'] #obj-layer,
+  body.in-journey[data-step='print'] #obj-layer,
+  body.in-journey[data-step='yield'] #obj-layer {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 39.5%, #000 46%);
+    mask-image: linear-gradient(90deg, transparent 0, transparent 39.5%, #000 46%);
+  }
 }
 
 /* ---------- masthead ---------- */

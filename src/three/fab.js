@@ -1,24 +1,28 @@
 import * as THREE from 'three';
 import { C, solid, inkLine, addEdges, canvasTexture, makeCanvas } from './palette.js';
-import { span, easeInOutCubic, easeOutCubic, lerp, damp, rng, smoothstep } from '../lib/util.js';
+import { span, easeInOutCubic, easeOutCubic, lerp, damp, rng } from '../lib/util.js';
+import { tracePath, beamUniforms, beamMesh, glowTexture, glowSprite, addMirror } from './light.js';
 
 const V3 = THREE.Vector3;
 const R = 1.5; // wafer radius: 1 unit = 100 mm
 const S = 1024;
 const K = S / (2 * R);
 const PX = (x) => (x + R) * K;
-const WAFER_Y = 0.36;
-const UP = new V3(0, 1, 0);
+const WAFER_Y = 0.62;
 
-// The light path, in the z = 0 plane: source, mirror, mask, two more mirrors, wafer.
-const P = {
-  source: new V3(-2.95, 0.95, 0),
-  a: new V3(-2.0, 2.3, 0),
-  mask: new V3(-0.9, 3.55, 0),
-  c: new V3(0.55, 1.9, 0),
-  d: new V3(1.6, 2.85, 0),
-  wafer: new V3(1.15, WAFER_Y + 0.02, 0),
-};
+// The far end of the lithography machine, in the z = 0 plane: light arrives from the
+// source, is turned up onto the mask, and two mirrors bring it down onto the wafer.
+// A diagram: the real path has more mirrors, and the wafer is drawn far too large.
+const SPOT = new V3(1.15, WAFER_Y + 0.02, 0); // where the light lands
+const PATH = tracePath([
+  { id: 'in', at: new V3(-8.8, 6.65, 0), beam: 0.3 },
+  { id: 'feed', at: new V3(-5.2, 2.3, 0), r: 0.72 },
+  { id: 'mask', at: new V3(-3.1, 5.1, 0), beam: 0.42, face: new V3(0, -1, 0) },
+  { id: 'm5', at: new V3(-1.0, 2.3, 0), r: 0.52 },
+  { id: 'm6', at: new V3(1.15, 4.3, 0), r: 1.2 },
+  { id: 'wafer', at: SPOT, beam: 0.16, face: new V3(0, 1, 0) },
+]);
+const MASK = PATH[2].at;
 
 function gridDies(w, d) {
   const out = [];
@@ -108,6 +112,19 @@ function drawDie(ctx, die, level) {
   }
 }
 
+function magnetTexture() {
+  const [cv, ctx] = makeCanvas(64, 64);
+  ctx.fillStyle = '#3d444b';
+  ctx.fillRect(0, 0, 64, 64);
+  ctx.fillStyle = '#4a525a';
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.fillRect(32, 32, 32, 32);
+  ctx.strokeStyle = '#2d3339';
+  ctx.lineWidth = 2;
+  for (const [x, y] of [[0, 0], [32, 0], [0, 32], [32, 32]]) ctx.strokeRect(x, y, 32, 32);
+  return canvasTexture(cv, { repeat: true });
+}
+
 /**
  * The fab, reduced to its two ideas: light prints the pattern one layer at a time,
  * and not every printed die works.
@@ -133,19 +150,59 @@ export function createFab() {
     return false;
   };
 
-  // ----- wafer on its stage -----
-  // the wafer stage: a dark slab the wafer glides over
-  const base = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 4.6), solid(0x343a41, { roughness: 0.55, metalness: 0.2 }));
-  base.position.set(1.15, 0.07, 0);
-  base.receiveShadow = true;
-  addEdges(base, edge);
+  const softEdge = inkLine(0.28);
+  const paleEdge = inkLine(0.3, 0xe8eef2);
+  const mat = {
+    wall: solid(0x343c45, { roughness: 0.78, metalness: 0.15 }),
+    lip: solid(0x66717c, { roughness: 0.6, metalness: 0.35 }),
+    frame: solid(0x4d565f, { roughness: 0.6, metalness: 0.3 }),
+    mount: solid(0x6a747d, { roughness: 0.5, metalness: 0.4 }),
+    steel: solid(0xc8cfd4, { roughness: 0.32, metalness: 0.8 }),
+    mirror: solid(0xeef4f7, { roughness: 0.07, metalness: 1, side: THREE.DoubleSide }),
+    table: solid(0x59626b, { roughness: 0.5, metalness: 0.35 }),
+  };
+  const box = (parent, w, h, d, x, y, z, material, o = {}) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    m.position.set(x, y, z);
+    m.castShadow = o.shadow !== false;
+    m.receiveShadow = true;
+    if (o.edges !== false) addEdges(m, o.edge || edge);
+    parent.add(m);
+    return m;
+  };
+
+  // ----- the wafer stage -----
   const bench = new THREE.Group();
   group.add(bench);
+  // the plate the wafer table floats over: a field of magnets
+  const magnets = magnetTexture();
+  magnets.repeat.set(12, 12);
+  const plateSide = solid(0x343a41, { roughness: 0.55, metalness: 0.2 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(6.9, 0.14, 6.8), [plateSide, plateSide, solid(0xffffff, { map: magnets, roughness: 0.6, metalness: 0.2 }), plateSide, plateSide, plateSide]);
+  base.position.set(SPOT.x, 0.07, 0);
+  base.receiveShadow = true;
+  addEdges(base, edge);
   bench.add(base);
 
   const waferG = new THREE.Group();
-  const chuck = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.62, 0.18, 72), solid(0x565f67, { roughness: 0.6 }));
-  chuck.position.y = -0.11;
+  // the table carries the wafer under the light, floating a hair above the plate
+  const table = new THREE.Group();
+  box(table, 3.4, 0.3, 3.4, 0, -0.27, 0, mat.table);
+  // mirrors along two of its edges: the machine measures where the table is off these
+  box(table, 3.4, 0.22, 0.06, 0, -0.27, 1.73, mat.mirror, { edge: softEdge });
+  box(table, 0.06, 0.22, 3.4, 1.73, -0.27, 0, mat.mirror, { edge: softEdge });
+  for (const [x, z] of [
+    [-1.45, -1.45],
+    [1.45, -1.45],
+    [-1.45, 1.45],
+    [1.45, 1.45],
+  ]) {
+    const sensor = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 20), mat.steel);
+    sensor.position.set(x, -0.09, z);
+    table.add(sensor);
+  }
+  const chuck = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.62, 0.1, 72), mat.mount);
+  chuck.position.y = -0.07;
   chuck.castShadow = true;
   addEdges(chuck, edge, 40);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.03, 96), solid(0xb9c2c9, { metalness: 0.9, roughness: 0.25 }));
@@ -161,51 +218,47 @@ export function createFab() {
     new THREE.BufferGeometry().setFromPoints(Array.from({ length: 96 }, (_, i) => new V3(Math.sin((i / 96) * Math.PI * 2) * R, 0.018, Math.cos((i / 96) * Math.PI * 2) * R))),
     inkLine(0.7)
   );
-  waferG.add(chuck, disc, face, rimLine);
-  waferG.position.set(P.wafer.x, WAFER_Y, 0);
+  waferG.add(table, chuck, disc, face, rimLine);
+  waferG.position.set(SPOT.x, WAFER_Y, 0);
   bench.add(waferG);
 
   // exposure field: the patch of wafer being printed right now
   const field = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.31), new THREE.MeshBasicMaterial({ color: C.euv, transparent: true, opacity: 0.6, depthWrite: false }));
   field.rotation.x = -Math.PI / 2;
-  field.position.set(P.wafer.x, WAFER_Y + 0.03, 0);
+  field.position.set(SPOT.x, WAFER_Y + 0.03, 0);
   bench.add(field);
+  const glowMap = glowTexture();
+  const spot = glowSprite(glowMap, 0xb9a8ff, 1.1);
+  spot.position.set(SPOT.x, WAFER_Y + 0.08, 0);
+  bench.add(spot);
 
-  // ----- the scanner, drawn as an optical bench -----
+  // ----- the far end of the machine: the mask, the last mirrors, and the wall they hang from -----
   const machine = new THREE.Group();
   bench.add(machine);
-  const mirrorMat = solid(0xdfe6ea, { metalness: 1, roughness: 0.1 });
-  const mountMat = solid(0x565f67, { roughness: 0.6 });
-  // The optics hang in open space: each part carries its own small mount, and nothing
-  // stands behind them, so the beam is read against the page.
-  const mountOn = (at, n, len = 0.26) => {
-    const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, len, 12), mountMat);
-    stub.quaternion.setFromUnitVectors(UP, n);
-    stub.position.copy(at).addScaledVector(n, -(0.08 + len / 2));
-    const block = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.34), mountMat);
-    block.quaternion.copy(stub.quaternion);
-    block.position.copy(at).addScaledVector(n, -(0.08 + len + 0.1));
-    block.castShadow = true;
-    addEdges(block, edge);
-    machine.add(stub, block);
-  };
-
-  function mirror(at, from, to, r) {
-    const n = new V3().subVectors(from, at).normalize().add(new V3().subVectors(to, at).normalize()).normalize();
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.08, 48), [mountMat, mirrorMat, mountMat]);
-    m.quaternion.setFromUnitVectors(UP, n);
-    m.position.copy(at).addScaledVector(n, -0.04);
-    m.castShadow = true;
-    addEdges(m, edge, 40);
-    machine.add(m);
-    mountOn(at, n);
-    return m;
+  const WZ = -1.75;
+  // dark, so the light shows against it
+  box(machine, 13, 5.45, 0.12, -3.5, 4.275, WZ - 0.06, mat.wall, { edge: paleEdge, shadow: false });
+  // it stands on a plinth to one side and reaches out over the stage
+  box(machine, 7.6, 1.55, 0.7, -6.2, 0.775, -1.6, mat.frame);
+  // shallow rims round each group of mirrors
+  const rim = { edge: paleEdge, shadow: false };
+  box(machine, 4.7, 0.1, 0.5, 0.45, 1.6, -1.5, mat.lip, rim);
+  box(machine, 4.7, 0.1, 0.5, 0.45, 5.95, -1.5, mat.lip, rim);
+  box(machine, 0.1, 4.45, 0.5, -1.9, 3.775, -1.5, mat.lip, rim);
+  box(machine, 0.1, 4.45, 0.5, 2.8, 3.775, -1.5, mat.lip, rim);
+  box(machine, 2.2, 0.1, 0.5, -5.2, 1.6, -1.5, mat.lip, rim);
+  box(machine, 0.1, 1.9, 0.5, -6.3, 2.5, -1.5, mat.lip, rim);
+  box(machine, 0.1, 1.9, 0.5, -4.1, 2.5, -1.5, mat.lip, rim);
+  for (const p of PATH) {
+    if (p.r) addMirror(machine, p, { glass: mat.mirror, back: mat.mount, edge, depth: 0.16, wallZ: WZ });
   }
-  mirror(P.a, P.source, P.mask, 0.5);
-  mirror(P.c, P.mask, P.d, 0.44);
-  mirror(P.d, P.c, P.wafer, 0.4);
 
-  // the mask: a mirror with the pattern on it, hung face down
+  // the mask: a mirror with the pattern on it, hung face down on the stage that slides it
+  const maskCarrier = new THREE.Group();
+  box(machine, 3.6, 0.2, 1.7, MASK.x, 5.82, 0, mat.frame);
+  for (const x of [-4.5, -1.7]) box(machine, 0.3, 0.2, 0.96, x, 5.82, -1.33, mat.frame, { edges: false });
+  for (const z of [-0.5, 0.5]) box(machine, 3.2, 0.06, 0.1, MASK.x, 5.69, z, mat.steel, { edge: softEdge });
+  box(maskCarrier, 1.9, 0.46, 1.9, 0, 5.43, 0, mat.steel);
   const maskPattern = (() => {
     const [mc, mx] = makeCanvas(256, 256);
     mx.fillStyle = '#272338';
@@ -213,142 +266,39 @@ export function createFab() {
     drawDie(mx, { x: -R + 128 / K, z: -R + 128 / K, w: 250 / K, d: 250 / K }, 3);
     return canvasTexture(mc);
   })();
-  const maskMat = solid(0x2f3340, { roughness: 0.3, metalness: 0.4 });
-  const mask = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.07, 1.15), [maskMat, maskMat, maskMat, solid(0xffffff, { map: maskPattern, roughness: 0.3 }), maskMat, maskMat]);
-  mask.position.set(P.mask.x, P.mask.y + 0.035, 0);
+  const maskSide = solid(0x2f3340, { roughness: 0.3, metalness: 0.4 });
+  const mask = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 1.5), [maskSide, maskSide, maskSide, solid(0xffffff, { map: maskPattern, roughness: 0.3 }), maskSide, maskSide]);
+  mask.position.set(0, MASK.y + 0.035, 0);
   mask.castShadow = true;
   addEdges(mask, edge);
-  const maskStage = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.2, 1.5), mountMat);
-  maskStage.position.set(P.mask.x, P.mask.y + 0.17, 0);
-  maskStage.castShadow = true;
-  addEdges(maskStage, edge);
-  machine.add(mask, maskStage);
+  maskCarrier.add(mask);
+  maskCarrier.position.x = MASK.x;
+  machine.add(maskCarrier);
 
-  // the source: tin droplets, a laser, and a collector dish behind the flash
-  const axis = new V3().subVectors(P.a, P.source).normalize();
-  const dishPts = [];
-  for (let i = 0; i <= 10; i++) {
-    const r = 0.1 + (i / 10) * 0.5;
-    dishPts.push(new THREE.Vector2(r, r * r * 1.1));
-  }
-  const dish = new THREE.Mesh(new THREE.LatheGeometry(dishPts, 40), solid(0xdfe6ea, { metalness: 1, roughness: 0.14, side: THREE.DoubleSide }));
-  dish.quaternion.setFromUnitVectors(UP, axis);
-  dish.position.copy(P.source).addScaledVector(axis, -0.26);
-  dish.castShadow = true;
-  mountOn(P.source.clone().addScaledVector(axis, -0.26), axis, 0.2);
-  addEdges(dish, edge, 50);
-  machine.add(dish);
-
-  const nozzle = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.26), mountMat);
-  nozzle.position.set(P.source.x, P.source.y + 1.12, 0);
-  addEdges(nozzle, edge);
-  // the tin supply line, coming down to the nozzle
-  const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 10), mountMat);
-  feed.position.set(P.source.x, P.source.y + 1.72, 0);
-  machine.add(nozzle, feed);
-
-  const DROPS = 7;
-  const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 10, 8), solid(0xaab2b8, { metalness: 0.9, roughness: 0.25 }), DROPS);
-  machine.add(drops);
-
-  const laserBox = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.56, 0.6), mountMat);
-  laserBox.position.set(-5.05, P.source.y, 0);
-  laserBox.castShadow = true;
-  addEdges(laserBox, edge);
-  const laserFoot = new THREE.Mesh(new THREE.BoxGeometry(0.5, P.source.y - 0.28, 0.5), mountMat);
-  laserFoot.position.set(-5.05, (P.source.y - 0.28) / 2, 0);
-  addEdges(laserFoot, edge);
-  machine.add(laserBox, laserFoot);
-
-  function beam(p0, p1, r0, r1, color, opacity) {
-    const len = p0.distanceTo(p1);
-    const m = new THREE.Mesh(
-      new THREE.CylinderGeometry(r1, r0, len, 24, 1, true),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide })
-    );
-    m.position.lerpVectors(p0, p1, 0.5);
-    m.quaternion.setFromUnitVectors(UP, new V3().subVectors(p1, p0).normalize());
-    m.raycast = () => {};
+  // the light
+  const beamU = beamUniforms();
+  const beams = PATH.slice(0, -1).map((p, i) => {
+    const m = beamMesh(p, PATH[i + 1], beamU, 0.9);
     machine.add(m);
     return m;
-  }
-  const laser = beam(new V3(-4.55, P.source.y, 0), P.source, 0.03, 0.03, 0xff3d68, 0.9);
-  const euv = [
-    beam(P.source, P.a, 0.03, 0.3, C.euv, 0.5),
-    beam(P.a, P.mask, 0.3, 0.24, C.euv, 0.5),
-    beam(P.mask, P.c, 0.24, 0.22, C.euv, 0.5),
-    beam(P.c, P.d, 0.22, 0.2, C.euv, 0.5),
-    beam(P.d, P.wafer, 0.2, 0.07, C.euv, 0.5),
-  ];
-  const flash = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), new THREE.MeshBasicMaterial({ color: 0xcdbfff }));
-  flash.position.copy(P.source);
-  machine.add(flash);
-
-  // ----- the machine from outside, drawn to scale: one unit is a metre -----
-  const exterior = new THREE.Group();
-  exterior.visible = false;
-  group.add(exterior);
-  const pipeBeam = [];
-  {
-    const white = solid(0xf5f7f7, { roughness: 0.55 });
-    const dark = solid(0x3a4047, { roughness: 0.6 });
-    const blue = solid(0x2f55c8, { roughness: 0.5 });
-    const floor = solid(0xdfe4e6, { roughness: 0.85 });
-    const ebox = (w, h, d, x, y, z, mat, withEdges = true) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      m.position.set(x, y, z);
-      m.castShadow = m.receiveShadow = true;
-      if (withEdges) addEdges(m, edge);
-      exterior.add(m);
-      return m;
-    };
-    const Z = -1.2; // the machine's centre line
-    // the cleanroom floor, cut away at the front to show the level underneath
-    ebox(18.4, 0.3, 5.8, -0.6, -0.15, -1.6, floor);
-    ebox(18.4, 0.2, 9.4, -0.6, -4.5, 0.2, floor);
-    for (const x of [-9.3, -3.6, 2.4, 8.1]) ebox(0.3, 4.1, 0.3, x, -2.35, 1.05, floor);
-    // the machine: light source, main frame with the mask stage on top, wafer handler
-    ebox(3.2, 2.9, 3.4, -5.0, 1.45, Z, white);
-    ebox(6.6, 3.4, 3.6, 0.0, 1.7, Z, white);
-    ebox(3.4, 0.9, 2.4, 0.2, 3.85, Z, white);
-    ebox(3.0, 2.6, 3.2, 4.9, 1.3, Z, white);
-    ebox(3.2, 0.34, 0.06, -5.0, 0.42, Z + 1.73, blue, false);
-    ebox(6.6, 0.34, 0.06, 0.0, 0.42, Z + 1.83, blue, false);
-    ebox(3.0, 0.34, 0.06, 4.9, 0.42, Z + 1.63, blue, false);
-    ebox(1.5, 1.3, 0.05, -1.6, 2.2, Z + 1.83, dark);
-    ebox(1.5, 1.3, 0.05, 1.2, 2.2, Z + 1.83, dark);
-    ebox(0.8, 0.8, 0.05, 4.3, 1.6, Z + 1.63, dark);
-    ebox(0.8, 0.8, 0.05, 5.5, 1.6, Z + 1.63, dark);
-    // downstairs: the laser, its power cabinets, and the pipe that carries the beam up
-    ebox(4.2, 1.9, 2.2, -6.6, -3.45, Z, dark);
-    ebox(1.4, 2.3, 1.3, -2.9, -3.25, Z, dark);
-    ebox(1.4, 2.3, 1.3, -1.1, -3.25, Z, dark);
-    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 2.6, 16), dark);
-    pipe.position.set(-5.4, -1.2, Z);
-    pipe.castShadow = true;
-    exterior.add(pipe);
-    // the beam inside the pipe, drawn over everything so it can be followed
-    const beamMat = new THREE.MeshBasicMaterial({ color: 0xff3d68, transparent: true, opacity: 0.9, depthTest: false });
-    const run = (from, to) => {
-      const len = from.distanceTo(to);
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, len, 8), beamMat);
-      m.position.lerpVectors(from, to, 0.5);
-      m.quaternion.setFromUnitVectors(UP, new V3().subVectors(to, from).normalize());
-      m.renderOrder = 8;
-      m.raycast = () => {};
-      exterior.add(m);
-      pipeBeam.push(m);
-    };
-    run(new V3(-6.6, -2.5, Z), new V3(-5.4, -2.5, Z));
-    run(new V3(-5.4, -2.5, Z), new V3(-5.4, 1.5, Z));
-    // someone to measure it against
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 1.08, 4, 12), solid(C.ink, { roughness: 0.7 }));
-    body.position.set(2.2, 0.74, 0.75);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 10), solid(C.ink, { roughness: 0.7 }));
-    head.position.set(2.2, 1.63, 0.75);
-    body.castShadow = head.castShadow = true;
-    exterior.add(body, head);
-  }
+  });
+  // everything up here that throws a shadow: it stops doing so once it is lifted away
+  const casters = [];
+  machine.traverse((o) => {
+    if (o.isMesh && o.castShadow) casters.push(o);
+  });
+  let shadowsOn = true;
+  const setShadows = (on) => {
+    if (on === shadowsOn) return;
+    shadowsOn = on;
+    for (const c of casters) c.castShadow = on;
+  };
+  const hits = PATH.slice(1, -1).map((p) => {
+    const s = glowSprite(glowMap, 0xb9a8ff, Math.max(0.5, p.beam * 2.1));
+    s.position.copy(p.at).addScaledVector(p.face, 0.06);
+    machine.add(s);
+    return s;
+  });
 
   // ----- one good die, lifted out after test -----
   const dieTex = (() => {
@@ -423,35 +373,6 @@ export function createFab() {
 
   function resetCommon() {
     dieOut.visible = false;
-    exterior.visible = false;
-    bench.visible = true;
-  }
-
-  /** When, in the machine step, the view cuts from the outside of the machine to the inside. */
-  const CUT = 0.45;
-  const dipAt = (u) => (u < CUT ? 1 - smoothstep(CUT - 0.04, CUT - 0.004, u) : smoothstep(CUT + 0.004, CUT + 0.04, u));
-
-  /** u = 0..1: walk round the machine, see the laser downstairs, then open it up. */
-  function setMachine(u) {
-    resetCommon();
-    view.mode = 'machine';
-    const inside = u >= CUT;
-    exterior.visible = !inside;
-    bench.visible = inside;
-    for (const b of pipeBeam) b.visible = u > 0.19;
-    machine.visible = true;
-    machine.position.y = 0;
-    base.visible = chuck.visible = true;
-    const n = Math.floor(span(u, 0.84, 1) * 22);
-    paintPrint(0, n);
-    const cur = bigDies[Math.min(bigDies.length - 1, n)];
-    view.target.set(P.wafer.x - cur.x, WAFER_Y, -cur.z);
-    view.tilt = 0;
-    for (const b of euv) b.visible = inside;
-    laser.visible = flash.visible = field.visible = inside;
-    readout.mode = 'machine';
-    readout.phase = u < 0.2 ? 'size' : u < CUT ? 'laser' : u < 0.66 ? 'light' : u < 0.82 ? 'mirrors' : 'print';
-    readout.inside = inside;
   }
 
   /** p = 0..1 across three passes of the wafer under the light. */
@@ -460,7 +381,8 @@ export function createFab() {
     view.mode = 'print';
     machine.visible = true;
     machine.position.y = 0;
-    base.visible = chuck.visible = true;
+    setShadows(true);
+    base.visible = chuck.visible = table.visible = true;
     const run = span(p, 0.06, 0.94);
     const N = bigDies.length;
     const passes = 3;
@@ -470,28 +392,31 @@ export function createFab() {
     const n = done ? 0 : Math.min(N, Math.floor(u * (N + 1)));
     paintPrint(layer, n);
     const cur = bigDies[Math.min(N - 1, n)];
-    view.target.set(P.wafer.x - cur.x, WAFER_Y, -cur.z);
+    view.target.set(SPOT.x - cur.x, WAFER_Y, -cur.z);
     view.tilt = 0;
     const lit = run > 0 && !done;
-    for (const b of euv) b.visible = lit;
-    laser.visible = flash.visible = field.visible = lit;
+    for (const b of beams) b.visible = lit;
+    for (const h of hits) h.visible = lit;
+    field.visible = spot.visible = lit;
+    view.lit = lit;
     Object.assign(readout, { mode: 'print', layer: Math.min(passes, layer + 1), shot: Math.min(N, n + 1), shots: N, done });
   }
 
   /** q = 0..1: tilt the wafer up, scatter dust, compare small dies with big ones, lift one out. */
   function setTest(q) {
-    exterior.visible = false;
-    bench.visible = true;
     view.mode = 'test';
     const lift = easeInOutCubic(span(q, 0, 0.13));
-    machine.position.y = lift * 9;
-    machine.visible = lift < 0.999;
-    for (const b of euv) b.visible = false;
-    laser.visible = flash.visible = field.visible = false;
-    base.visible = chuck.visible = lift < 0.5;
+    machine.position.y = lift * 14;
+    machine.visible = lift < 0.7;
+    setShadows(false);
+    for (const b of beams) b.visible = false;
+    for (const h of hits) h.visible = false;
+    field.visible = spot.visible = false;
+    view.lit = false;
+    base.visible = chuck.visible = table.visible = lift < 0.5;
 
     const up = easeInOutCubic(span(q, 0.05, 0.2));
-    view.target.set(lerp(P.wafer.x, 0, up), lerp(WAFER_Y, 2.0, up), 0);
+    view.target.set(lerp(SPOT.x, 0, up), lerp(WAFER_Y, 2.0, up), 0);
     view.tilt = up * 1.2;
 
     const dust = Math.round(span(q, 0.2, 0.4) * defects.length);
@@ -522,69 +447,38 @@ export function createFab() {
     });
   }
 
-  function pose(mode, t, out) {
-    if (mode === 'machine') {
-      if (t < CUT) {
-        // outside: first the whole machine, then down to the laser under the floor
-        const down = easeInOutCubic(span(t, 0.16, 0.27));
-        out.tx = lerp(-0.6, -2.2, down);
-        out.ty = lerp(0.3, -1.5, down);
-        out.tz = -0.6;
-        out.yaw = lerp(0.58, 0.42, down) + t * 0.2;
-        out.pitch = lerp(0.2, 0.09, down);
-        out.dist = lerp(66, 54, down);
-      } else {
-        // inside: the light source, then the mirrors, then the whole path
-        const toMirrors = easeInOutCubic(span(t, 0.62, 0.7));
-        const toAll = easeInOutCubic(span(t, 0.78, 0.86));
-        out.tx = lerp(lerp(-3.7, 0.5, toMirrors), -1.6, toAll);
-        out.ty = lerp(lerp(1.35, 2.45, toMirrors), 1.9, toAll);
-        out.tz = 0;
-        out.yaw = lerp(lerp(0.2, 0.3, toMirrors), 0.3, toAll);
-        out.pitch = lerp(lerp(0.14, 0.14, toMirrors), 0.2, toAll);
-        out.dist = lerp(lerp(19, 18, toMirrors), 33, toAll);
-      }
-      out.fov = 20;
-      return out;
-    }
+  // where the camera stands while the wafer is printed
+  // (`nx` is the same view centred, for a narrow screen with no text beside it)
+  const VIEW = { tx: -2.2, nx: -1.2, ty: 2.6, yaw: 0.3, pitch: 0.34, dist: 38 };
+  function pose(mode, t, out, narrow = false) {
+    const x0 = narrow ? VIEW.nx : VIEW.tx;
     if (mode === 'print') {
-      out.tx = -1.6;
-      out.ty = 1.9;
+      out.tx = x0;
+      out.ty = VIEW.ty;
       out.tz = 0;
-      out.yaw = 0.3 + (t - 0.5) * 0.14;
-      out.pitch = 0.2;
-      out.dist = 33;
+      out.yaw = VIEW.yaw + (t - 0.5) * 0.14;
+      out.pitch = VIEW.pitch;
+      out.dist = VIEW.dist;
     } else {
       const up = easeInOutCubic(span(t, 0.03, 0.2));
-      out.tx = lerp(-1.6, 0, up);
-      out.ty = lerp(1.9, 2.0, up);
+      out.tx = lerp(x0, 0, up);
+      out.ty = lerp(VIEW.ty, 2.0, up);
       out.tz = 0;
-      out.yaw = lerp(0.37, 0, up);
-      out.pitch = lerp(0.2, 0.34, up);
-      out.dist = lerp(33, 18.5, up);
+      out.yaw = lerp(VIEW.yaw + 0.07, 0, up);
+      out.pitch = lerp(VIEW.pitch, 0.34, up);
+      out.dist = lerp(VIEW.dist, 18.5, up);
     }
     out.fov = 20;
     return out;
   }
 
-  // Where the callouts on the bench attach.
+  // Where the labels attach.
   const TAGS = [
-    { id: 'tin', text: 'Tin droplets', at: new V3(P.source.x, P.source.y + 1.3, 0), dir: 'n' },
-    { id: 'laser', text: 'Laser', at: new V3(-5.05, P.source.y + 0.3, 0), dir: 'n' },
-    { id: 'mirrors', text: 'Mirrors', at: new V3(P.c.x + 0.5, P.c.y - 0.1, 0), dir: 'e' },
-    { id: 'mask', text: 'Mask', at: new V3(P.mask.x, P.mask.y + 0.3, 0), dir: 'n' },
-    { id: 'wafer', text: 'Wafer', at: new V3(P.wafer.x, 0.05, 2.35), dir: 's' },
+    { id: 'mask', text: 'Mask, carrying the pattern', at: new V3(MASK.x, 6.0, 0), dir: 'n' },
+    { id: 'mirrors', text: 'Mirrors, from Zeiss', at: new V3(2.5, 4.3, 0), dir: 'e' },
+    { id: 'wafer', text: 'Wafer, stepping under the light', at: new V3(SPOT.x, 0.2, 3.5), dir: 's' },
   ];
 
-  // Callouts on the outside of the machine: where each attaches, and from when.
-  const OUTSIDE_TAGS = [
-    { id: 'x-person', text: 'A person, for scale', at: new V3(2.2, 1.9, 0.75), dir: 'n', from: 0 },
-    { id: 'x-source', text: 'Light is made here', at: new V3(-5.0, 2.95, -1.2), dir: 'n', from: 0.05 },
-    { id: 'x-wafers', text: 'Wafers go in and out here', at: new V3(4.9, 2.65, -1.2), dir: 'n', from: 0.05 },
-    { id: 'x-laser', text: 'The laser, on the floor below', at: new V3(-6.6, -4.3, 1.4), dir: 's', from: 0.21 },
-  ];
-
-  const m4 = new THREE.Matrix4();
   setPrint(0);
 
   return {
@@ -592,13 +486,9 @@ export function createFab() {
     groundY: -0.01,
     setPrint,
     setTest,
-    setMachine,
-    dipAt,
-    cut: CUT,
     pose,
     readout,
     tags: TAGS,
-    outsideTags: OUTSIDE_TAGS,
     get mode() {
       return view.mode;
     },
@@ -609,16 +499,12 @@ export function createFab() {
       waferG.position.z = damp(waferG.position.z, view.target.z, k, dt);
       waferG.rotation.x = view.tilt;
       const pulse = 0.5 + 0.5 * Math.sin(time * 26);
-      for (const b of euv) b.material.opacity = 0.34 + pulse * 0.22;
-      for (const b of pipeBeam) b.material.opacity = 0.55 + pulse * 0.4;
-      flash.scale.setScalar(0.8 + pulse * 0.7);
+      beamU.uOpacity.value = 0.6 + pulse * 0.2;
       field.material.opacity = 0.35 + pulse * 0.4;
-      for (let i = 0; i < DROPS; i++) {
-        const f = (time * 1.7 + i / DROPS) % 1;
-        m4.makeTranslation(P.source.x, P.source.y + 0.95 - f * 1.5, 0);
-        drops.setMatrixAt(i, m4);
-      }
-      drops.instanceMatrix.needsUpdate = true;
+      spot.material.opacity = 0.45 + pulse * 0.35;
+      for (const h of hits) h.material.opacity = 0.45 + pulse * 0.3;
+      // the mask slides as each die is printed
+      maskCarrier.position.x = MASK.x + (view.lit ? Math.sin(time * 2.6) * 0.3 : 0);
     },
   };
 }
