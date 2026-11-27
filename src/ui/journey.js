@@ -94,7 +94,7 @@ function buildStep(s, i) {
       ? el(
           'dl',
           { class: 'facts' },
-          s.facts.map(([k, v, src]) => el('div', {}, [el('dt', {}, [k, src ? el('cite', { text: src }) : null]), el('dd', { text: v })]))
+          s.facts.map(([k, v]) => el('div', {}, [el('dt', { text: k }), el('dd', { text: v })]))
         )
       : null,
     s.analogy ? el('p', { class: 'analogy', text: s.analogy }) : null,
@@ -111,7 +111,6 @@ function buildStep(s, i) {
       : null,
     ...whoList(s.who, s.whoLabel),
     ...whoList(s.who2, s.who2Label),
-    s.src ? el('p', { class: 'src', text: `Source: ${s.src}` }) : null,
   ]);
   return el('article', { class: 'step', id: `step-${s.id}`, style: `--len:${s.len}` }, el('div', { class: 'col' }, card));
 }

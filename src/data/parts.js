@@ -129,7 +129,7 @@ export const LEVELS = {
       'DRAM is also printed on wafers with EUV, but its pattern is one tiny storage cell repeated billions of times. Logic chips compute. Memory chips only store.',
     ],
     facts: [
-      ['Per stack', '36 GB', '288 GB across eight'],
+      ['Per stack (288 GB across eight)', '36 GB', ''],
       ['Memory dies in each stack', '12', ''],
     ],
     who: ['skhynix', 'samsung', 'micron'],

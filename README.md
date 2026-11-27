@@ -27,4 +27,4 @@ npm run build    # production build in dist/
 | `src/three/` | The 3D scenes (GPU, transistor, crystal puller, EUV scanner, rack, globe) |
 | `src/ui/` | Scroll director, explorer, diagram and company popover |
 
-Figures come from the research notes behind the page and carry the name of the source those notes cite. Company data was checked on 26 November 2026; shares are rough, and their basis differs from stage to stage.
+Figures come from the research notes behind the page. Their sources are kept in the data files (the `src` fields and the third item of each fact) and in the company popover, not shown beside the text. Company data was checked on 26 November 2026; shares are rough, and their basis differs from stage to stage.

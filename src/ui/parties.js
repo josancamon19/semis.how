@@ -116,7 +116,6 @@ export function createParties() {
       rows.prepend(
         el('li', { class: 'row combined', style: `--share:${shareValue(c.share)}%` }, [
           el('span', { class: 'row-main' }, [el('span', { class: 'name', text: c.label }), el('span', { class: 'share', text: formatShare(c.share) })]),
-          el('span', { class: 'row-meta' }, el('span', { text: c.source })),
           el('i', { class: 'bar', 'aria-hidden': 'true' }),
         ])
       );
@@ -146,7 +145,7 @@ export function createParties() {
         s.also
           ? el('div', { class: 'also' }, [el('span', { text: `${s.alsoLabel}:` }), ...s.also.map((id) => chip(id, null, s.id))])
           : null,
-        s.narrow ? el('p', { class: 'narrow' }, [s.narrow, s.src ? el('cite', { text: ` ${s.src}` }) : null]) : null,
+        s.narrow ? el('p', { class: 'narrow', text: s.narrow }) : null,
         s.caution ? el('p', { class: 'caution', text: s.caution }) : null,
         el('p', { class: 'foot' }, [
           feeds.length ? el('span', { class: 'feeds', text: `Feeds: ${feeds.join(', ')}` }) : null,
@@ -162,7 +161,7 @@ export function createParties() {
     funnel.append(
       el('aside', { class: 'money', style: `grid-column:${m.col};grid-row:${m.row}` }, [
         el('b', { text: m.figure }),
-        el('p', {}, [m.text, m.src ? el('cite', { text: ` ${m.src}` }) : null]),
+        el('p', { text: m.text }),
       ])
     );
   }

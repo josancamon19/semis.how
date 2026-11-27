@@ -449,7 +449,7 @@ export const STEPS = [
         ['Earns back its price in', '4–6 months', '5–7 months'],
       ],
     },
-    note: 'The B200 column is published: Epoch AI, December 2025. The B300 is the chip taken apart at the top, and its column is estimated. Its cost is ours: the B200’s, with half as much memory again (288 GB against 192 GB), memory being about half the cost. Nobody has published one. Its price is from reseller quotes; Nvidia publishes none. Rents are the Ornn index on 25 November 2026. Payback is price divided by rent, running non-stop, before power, the rest of the server and idle hours.',
+    note: 'The B200 column is published. The B300 is the chip taken apart at the top, and its column is estimated: its cost is the B200’s with half as much memory again (288 GB against 192 GB), and its price comes from reseller quotes. Payback is price divided by rent, running non-stop, before power, the rest of the server and idle hours.',
     len: 190,
     view: 'globe',
     ambient: 'dark',

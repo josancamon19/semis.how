@@ -114,10 +114,9 @@ export function createExplorer({ stage, gpu, transistor }) {
         ? el(
             'dl',
             { class: 'facts' },
-            d.facts.map(([k, v, src]) => el('div', {}, [el('dt', {}, [k, src ? el('cite', { text: src }) : null]), el('dd', { text: v })]))
+            d.facts.map(([k, v]) => el('div', {}, [el('dt', { text: k }), el('dd', { text: v })]))
           )
         : null,
-      d.src ? el('p', { class: 'src', text: `Source: ${d.src}` }) : null,
       ...whoList(d.who, d.whoLabel),
     ];
   }
