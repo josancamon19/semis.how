@@ -61,7 +61,7 @@ const SITE_TEXT = {
   site: ['Mostly not computers', 'The racks are in the eight buildings. Nearly everything else on the site is there to bring power in or take heat out.'],
   hall: ['One building', 'Four data halls round a utility block. Each hall holds about 500 racks and draws up to 25 megawatts.'],
   rows: ['Take a roof off', 'Row after row of racks. Water runs to every chip in a closed loop, and the chillers outside cool it again.'],
-  aisle: ['One aisle', 'The lights stay off unless someone comes in to work. Each cabinet is a rack like the one you just built: about a ton and a half, drawing up to 142 kilowatts.'],
+  aisle: ['One aisle', 'Drawn with the lights off. Each cabinet is a rack like the one you just built: about a ton and a half, drawing up to 142 kilowatts.'],
 };
 /** "1.8 mm across", "70 micrometres across", "290 nanometres across": two figures, no more. */
 function across(nm) {
