@@ -1,0 +1,71 @@
+import '@fontsource-variable/sofia-sans';
+import '@fontsource-variable/sofia-sans-extra-condensed';
+import '@fontsource-variable/sofia-sans-semi-condensed';
+import './style.css';
+
+import { ObjStage } from './three/objstage.js';
+import { createGPU } from './three/gpu.js';
+import { createTransistor } from './three/transistor.js';
+import { createIngot } from './three/ingot.js';
+import { createFab } from './three/fab.js';
+import { createRack } from './three/rack.js';
+import { PLACES, ARCS } from './data/geo.js';
+import { createExplorer } from './ui/explorer.js';
+import { createJourney } from './ui/journey.js';
+import { createParties } from './ui/parties.js';
+import { initPopover } from './ui/popover.js';
+
+async function boot() {
+  // Textures are drawn with the page's own typefaces, so wait for them.
+  await Promise.all([
+    document.fonts.load('700 40px "Sofia Sans Extra Condensed Variable"'),
+    document.fonts.load('600 20px "Sofia Sans Semi Condensed Variable"'),
+    document.fonts.load('400 20px "Sofia Sans Variable"'),
+  ]).catch(() => {});
+
+  initPopover();
+
+  const stage = new ObjStage(document.getElementById('obj-canvas'));
+  const actors = {
+    gpu: stage.add('gpu', createGPU()),
+    transistor: stage.add('transistor', createTransistor()),
+    ingot: stage.add('ingot', createIngot()),
+    fab: stage.add('fab', createFab()),
+    rack: stage.add('rack', createRack()),
+  };
+  stage.show('gpu');
+
+  const explorer = createExplorer({ stage, gpu: actors.gpu, transistor: actors.transistor });
+  const parties = createParties();
+  const journey = createJourney({ stage, actors, explorer, places: PLACES, arcs: ARCS });
+
+  const onResize = () => {
+    stage.resize();
+    journey.resize();
+    parties.layout();
+  };
+  addEventListener('resize', onResize);
+  document.fonts.ready.then(onResize);
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const time = now / 1000;
+    journey.update(time, dt);
+    explorer.update(time, dt);
+    stage.render(time, dt);
+    journey.render(time, dt);
+    if (explorer.state.active) explorer.post();
+    journey.post();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  document.body.classList.remove('is-loading');
+  explorer.intro();
+
+  if (import.meta.env.DEV) window.__dbg = { stage, actors, explorer, journey };
+}
+
+boot();

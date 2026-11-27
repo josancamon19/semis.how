@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GPU, dissected: from sand to a packaged GPU</title>
+    <meta
+      name="description"
+      content="Take an AI GPU apart layer by layer, then follow every part back to where it comes from: the sand, the wafer, the machine that prints it, the packaging, the rack."
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2314171a'/%3E%3Crect x='7' y='7' width='18' height='18' fill='%23f5c518'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%2314171a'/%3E%3C/svg%3E" />
+  </head>
+  <body data-ambient="day" class="is-loading">
+    <div id="backdrop" aria-hidden="true"></div>
+
+    <div id="globe-layer" class="layer">
+      <canvas id="globe-canvas" aria-hidden="true"></canvas>
+      <div id="globe-labels"></div>
+    </div>
+
+    <div id="obj-layer" class="layer">
+      <canvas id="obj-canvas" role="img" aria-label="Interactive 3D model"></canvas>
+      <svg id="leaders" aria-hidden="true"></svg>
+      <div id="callouts"></div>
+    </div>
+
+    <header class="masthead">
+      <a class="wordmark" href="#gpu">GPU, dissected</a>
+      <nav aria-label="Sections">
+        <a href="#gpu">The GPU</a>
+        <a href="#journey">The journey</a>
+        <a href="#parties">Who makes it</a>
+      </nav>
+    </header>
+
+    <nav id="rail" aria-label="Chapters of the journey"></nav>
+
+    <main>
+      <section id="gpu" class="hero">
+        <div class="col">
+          <div class="intro" id="intro">
+            <h1>From sand to a packaged GPU</h1>
+            <p class="lede">
+              Every AI chip is the same recipe: a pattern of transistors printed on silicon, joined to fast memory,
+              and mounted on a board.
+            </p>
+            <dl class="sheet">
+              <div><dt>Worked example</dt><dd>Nvidia Blackwell Ultra, the B300</dd></div>
+              <div><dt>Transistors</dt><dd>208 billion, across two dies</dd></div>
+              <div><dt>Memory</dt><dd>288 GB, in eight stacks beside the dies</dd></div>
+              <div><dt>Rated</dt><dd>15 petaFLOPS, measured in 4-bit math</dd></div>
+              <div><dt>Draws</dt><dd>up to 1,400 W</dd></div>
+              <div><dt>Printed on</dt><dd>TSMC&rsquo;s 4NP process</dd></div>
+            </dl>
+            <p class="hint">
+              Point at a layer to name it. Click to open it. Scroll to follow each part back to where it comes from.
+            </p>
+          </div>
+          <div class="detail" id="detail" hidden></div>
+        </div>
+
+        <div class="tools" id="tools">
+          <label class="apart">
+            <span>Assembled</span>
+            <input type="range" id="explode" min="0" max="100" value="0" aria-label="Take the package apart" />
+            <span>Taken apart</span>
+          </label>
+          <p class="scale" id="scale"></p>
+        </div>
+      </section>
+
+      <section id="journey" aria-label="The journey, from rock to rack"></section>
+
+      <section id="parties" aria-label="Who makes it"></section>
+    </main>
+
+    <div id="popover" role="dialog" aria-label="Company" hidden></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
