@@ -429,9 +429,9 @@ export const MONEY = [
   {
     col: 1,
     row: 6,
-    figure: '$6,400',
-    text: 'is about what a B200 costs to make. It sells for $30,000 to $40,000. The GPU dies, the part Nvidia designs, are a small share of the cost.',
-    src: 'Epoch AI, December 2025',
+    figure: 'about $8,000',
+    text: 'is our estimate of what a B300 costs to make: the B200’s published $6,400, with half as much memory again. It sells for an estimated $37,500 to $53,000. The GPU dies, the part Nvidia designs, are a small share of the cost.',
+    src: 'Epoch AI for the B200; reseller quotes for the B300’s price',
   },
   {
     col: 4,
@@ -443,9 +443,9 @@ export const MONEY = [
   {
     col: 1,
     row: 7,
-    figure: '$9.43 an hour',
-    text: 'is what a B200 rents for on the spot market. Rented non-stop, that earns back its $30,000 to $40,000 price in about 4 to 6 months, before power, the rest of the server and idle hours.',
-    src: 'Ornn index; price divided by hourly rent',
+    figure: '$10.83 an hour',
+    text: 'is what a B300 rents for. Rented non-stop, that earns back its estimated price in about 5 to 7 months, before power, the rest of the server and idle hours.',
+    src: 'Ornn index, 25 November 2026; price divided by hourly rent',
   },
   {
     col: 4,

@@ -71,6 +71,16 @@ function buildStep(s, i) {
     s.toggle ? el('label', { class: 'switch' }, [el('input', { type: 'checkbox', checked: true, dataset: { gate: '1' } }), 'Voltage on the gate']) : null,
     s.readout ? el('p', { class: 'readout', dataset: { readout: s.readout }, 'aria-live': 'off' }) : null,
     ...(s.purity ? purityLadder(s.purity, s.purityNote) : []),
+    s.compare
+      ? el('table', { class: 'compare' }, [
+          el('thead', {}, el('tr', {}, [el('td'), ...s.compare.cols.map((c) => el('th', { scope: 'col', text: c }))])),
+          el(
+            'tbody',
+            {},
+            s.compare.rows.map(([label, ...cells]) => el('tr', {}, [el('th', { scope: 'row', text: label }), ...cells.map((c) => el('td', { text: c }))]))
+          ),
+        ])
+      : null,
     s.facts
       ? el(
           'dl',
@@ -271,6 +281,8 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     P.id = id;
     P.target = 1;
     Globe.quatFor(place.lat, place.lon, P.q);
+    // come in closer where the neighbours are close together
+    P.dist = { TW: 1.3, NL: 2.0, BE: 2.0, AT: 2.1, DE: 2.2, KR: 2.1, JP: 2.5, GB: 2.6 }[place.cc] || 3.3;
     globe.setPing({ lat: place.lat, lon: place.lon, title: COMPANIES[id].name, sub: [place.city, place.kind].filter(Boolean).join(', ') });
     globe.resetUser();
     if (hold) P.holdUntil = performance.now() + hold;

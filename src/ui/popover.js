@@ -1,6 +1,6 @@
 import { COMPANIES, COUNTRY_NAMES, CHECKED, STAGES } from '../data/companies.js';
 import { URLS, SHARES, ALSO, formatShare, hostOf } from '../data/shares.js';
-import { MARKET } from '../data/market.js';
+import { MARKET, formatCap, groupValue, groupNote } from '../data/market.js';
 import { el } from '../lib/util.js';
 
 let pop;
@@ -116,9 +116,11 @@ export function openCompany(target, id, role, stageId) {
       : null,
     mk.cap == null && mk.valuation
       ? el('p', { class: 'worth' }, [
-          el('b', { text: spellMoney(mk.valuation.usdBn) }),
-          ` at its last valuation: ${mk.valuation.what}, ${mk.valuation.date}.`,
-          mk.valuation.source ? el('cite', { text: ` Source: ${mk.valuation.source}.` }) : null,
+          el('b', { text: `About ${spellMoney(mk.valuation.usdBn)}` }),
+          `, ${mk.valuation.what} (${mk.valuation.date}). Not a market price.`,
+          mk.valuation.source
+            ? el('cite', {}, [' Source: ', el('a', { href: mk.valuation.source, target: '_blank', rel: 'noopener noreferrer', text: hostOf(mk.valuation.source) }), '.'])
+            : null,
         ])
       : null,
     role ? el('p', { text: `${role}.` }) : null,
@@ -157,6 +159,7 @@ export function chip(id, role, stageId) {
 
 export function whoList(ids, label) {
   if (!ids || !ids.length) return [];
+  const worth = groupValue(ids);
   return [
     label ? el('p', { class: 'who-label', text: label }) : null,
     el(
@@ -164,6 +167,13 @@ export function whoList(ids, label) {
       { class: 'who' },
       ids.map((id) => el('li', {}, chip(id)))
     ),
+    // how much money this group of companies represents, to weigh one step against another
+    worth.n
+      ? el('p', { class: 'who-total', title: 'Whole companies are counted, not only their part in this step.' }, [
+          el('b', { text: formatCap(worth.total) }),
+          ` combined market value${groupNote(worth)}`,
+        ])
+      : null,
   ].filter(Boolean);
 }
 

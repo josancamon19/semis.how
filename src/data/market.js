@@ -1,19 +1,44 @@
-// Market value, a stock-quote link and a map position for each company.
-// PLACEHOLDER until the research lands: empty, and everything that reads it copes.
+// Helpers for reading the market data: what a company is worth, what a group of them
+// is worth together, and where to pin one on the globe.
 
 import { STAGES } from './companies.js';
+import { MARKET, MARKET_DATE } from './market-data.js';
 
-export const MARKET_DATE = '';
-export const MARKET = {};
+export { MARKET, MARKET_DATE };
 
 /** "$4.5T", "$152B", "$8.4B", "$640M". Takes billions of US dollars. */
 export function formatCap(bn) {
   if (bn == null) return null;
   if (bn >= 1000) return `$${(bn / 1000).toFixed(bn >= 10000 ? 1 : 2).replace(/\.?0+$/, '')}T`;
   if (bn >= 100) return `$${Math.round(bn)}B`;
-  if (bn >= 10) return `$${bn.toFixed(1).replace(/\.0$/, '')}B`;
-  if (bn >= 1) return `$${bn.toFixed(1)}B`;
+  if (bn >= 1) return `$${bn.toFixed(1).replace(/\.0$/, '')}B`;
   return `$${Math.round(bn * 1000)}M`;
+}
+
+/**
+ * What a group of companies is worth together. Only listed companies have a market
+ * value, so `n` says how many of the `count` named were added up.
+ */
+export function groupValue(ids) {
+  const seen = new Set();
+  let total = 0;
+  let n = 0;
+  for (const id of ids || []) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const cap = MARKET[id]?.cap;
+    if (cap != null) {
+      total += cap;
+      n++;
+    }
+  }
+  return { total, n, count: seen.size };
+}
+
+/** "of the 4 listed", or nothing when every company in the group is counted. */
+export function groupNote({ n, count }) {
+  if (n === count) return '';
+  return n === 1 ? ' (the one listed)' : ` (the ${n} listed)`;
 }
 
 /** Where to pin a company: its site for the stage this step is about, else its main one. */

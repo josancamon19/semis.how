@@ -1,7 +1,7 @@
 import { STAGES, LINKS, MONEY, COMPANIES, COUNTRY_NAMES } from '../data/companies.js';
 import { STEPS } from '../data/story.js';
 import { URLS, SHARES, formatShare, shareValue, hostOf } from '../data/shares.js';
-import { MARKET, formatCap } from '../data/market.js';
+import { MARKET, MARKET_DATE, formatCap, groupValue, groupNote } from '../data/market.js';
 import { el } from '../lib/util.js';
 import { openCompany, chip } from './popover.js';
 
@@ -46,7 +46,7 @@ export function createParties() {
       el('span', {}, [el('i', { class: 'mark', dataset: { status: 'public' } }), 'Listed on a stock exchange']),
       el('span', {}, [el('i', { class: 'mark', dataset: { status: 'private' } }), 'Privately held']),
       el('span', {}, [el('i', { class: 'bar-key' }), 'Rough share of the world at that step']),
-      el('span', {}, [el('b', { class: 'cap-key', text: '$62B' }), 'Market value. The ticker beside it opens the live quote']),
+      el('span', {}, [el('b', { class: 'cap-key', text: '$69B' }), `Market value at ${MARKET_DATE}. The ticker beside it opens the live quote`]),
       el('span', {}, [el('b', { class: 'tight', text: 'Tight step 1' }), 'The steps that bind first, in order']),
     ]),
     filter,
@@ -64,6 +64,7 @@ export function createParties() {
   for (const s of STAGES) {
     const feeds = LINKS.filter((l) => l.from === s.id).map((l) => stageName[l.to]);
     const group = SHARES[s.id];
+    const worth = groupValue(s.companies.map(([id]) => id));
     const rows = el(
       'ul',
       { class: 'rows' },
@@ -124,6 +125,7 @@ export function createParties() {
       'section',
       {
         class: `stage${s.span ? ' wide' : ''}`,
+        id: `stage-${s.id}`,
         dataset: { id: s.id },
         style: `grid-column:${s.col}${s.span ? ` / span ${s.span}` : ''};grid-row:${s.row}`,
       },
@@ -133,6 +135,9 @@ export function createParties() {
           s.tight ? el('b', { class: 'tight', text: `Tight step ${s.tight}${s.tightNote ? `, ${s.tightNote}` : ''}` }) : null,
         ]),
         el('p', { class: 'what', text: s.what }),
+        worth.n
+          ? el('p', { class: 'total' }, [el('b', { text: formatCap(worth.total) }), ` combined market value${groupNote(worth)}`])
+          : null,
         group?.basis
           ? el('p', { class: 'basis', text: `Rough share of ${group.basis}${group.year ? `, ${group.year}` : ''}` })
           : null,
@@ -162,7 +167,33 @@ export function createParties() {
     );
   }
 
-  root.append(head, funnel);
+  // Which stages carry the most market value: one bar per stage, largest first.
+  const ranked = STAGES.map((s) => ({ s, worth: groupValue(s.companies.map(([id]) => id)) }))
+    .filter((r) => r.worth.n)
+    .sort((a, b) => b.worth.total - a.worth.total);
+  const chart = ranked.length
+    ? el('div', { class: 'value' }, [
+        el('h3', { text: 'Where the market value sits' }),
+        el('p', {
+          class: 'value-note',
+          text: 'The combined market value of the listed companies named at each stage, largest first. Whole companies are counted, so a giant such as Samsung or Alphabet counts in full at every stage it appears in. Set it against the share bars below: a small stage with one supplier can matter more than its size suggests.',
+        }),
+        el(
+          'ol',
+          { class: 'value-rows' },
+          ranked.map(({ s, worth }) =>
+            el('li', { style: `--w:${((worth.total / ranked[0].worth.total) * 100).toFixed(2)}%` }, [
+              el('a', { href: `#stage-${s.id}`, text: s.name }),
+              el('span', { class: 'vtrack' }, el('i', { class: 'vbar' })),
+              el('b', { text: formatCap(worth.total) }),
+              el('span', { class: 'vn', text: worth.n === worth.count ? `${worth.n} companies` : `${worth.n} of ${worth.count} listed` }),
+            ])
+          )
+        ),
+      ])
+    : null;
+
+  root.append(...[head, chart, funnel].filter(Boolean));
 
   // ---------- flow lines ----------
   const paths = LINKS.map((l) => {
