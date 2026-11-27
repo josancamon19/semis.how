@@ -154,15 +154,11 @@ export const STEPS = [
     facts: [
       ['A standard machine', '€170–200 million', 'heise'],
       ['The newest High-NA type', 'about €350 million', 'heise'],
-      ['Built per year', 'about 70', 'Dylan Patel, Dwarkesh Podcast'],
       ['Needed per gigawatt of chips', 'about 3.5', 'Dylan Patel, Dwarkesh Podcast'],
     ],
     more: {
       label: 'Who buys them',
-      body: [
-        'TSMC, Intel, Samsung, SK hynix and Micron. Memory makers need EUV too, not only logic makers.',
-        'Output is expected to reach just over 100 machines a year by 2030, by Dylan Patel’s count.',
-      ],
+      body: ['TSMC, Intel, Samsung, SK hynix and Micron. Memory makers need EUV too, not only logic makers.'],
     },
     who: ['asml', 'zeiss', 'trumpf'],
     whoLabel: 'The printer and its two key suppliers',
@@ -189,6 +185,24 @@ export const STEPS = [
       ],
       countries: ['NL', 'DE', 'TW'],
     },
+  },
+  {
+    id: 'scanner',
+    place: 'One EUV machine',
+    title: 'Inside the printer',
+    body: ['Every leading-edge chip waits on this machine, and one company makes it. Scroll to walk round one, then open it up.'],
+    readout: 'scanner',
+    facts: [
+      ['Built per year', 'about 70', 'Dylan Patel, Dwarkesh Podcast'],
+      ['Expected by 2030', 'just over 100', 'Dylan Patel, Dwarkesh Podcast'],
+    ],
+    src: 'ASML; Zeiss; heise; MIT Technology Review',
+    len: 360,
+    view: 'object',
+    actor: 'fab',
+    mode: 'machine',
+    ambient: 'day',
+    portal: 'veldhoven',
   },
   {
     id: 'design',

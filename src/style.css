@@ -136,6 +136,11 @@ body.is-loading .layer {
     -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 31%, #000 45%);
     mask-image: linear-gradient(90deg, transparent 0, transparent 31%, #000 45%);
   }
+  /* so do the object scenes, once the journey's text is beside them */
+  body.in-journey #obj-layer {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 31%, #000 41%);
+    mask-image: linear-gradient(90deg, transparent 0, transparent 31%, #000 41%);
+  }
 }
 
 /* ---------- masthead ---------- */

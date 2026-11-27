@@ -31,6 +31,15 @@ const WAFER_TEXT = {
   polish: ['Polish to a mirror', 'Each disc is ground, etched and polished. This is what the fab buys.'],
 };
 
+// What the lithography step says as you go round the machine and then into it.
+const SCANNER_TEXT = {
+  size: ['The size of a bus', 'About 100,000 parts and two kilometres of cable. It reaches the fab in some 40 freight containers and is put together on site.'],
+  laser: ['The laser is downstairs', 'The laser that powers it comes from Trumpf. It sits on the floor below the cleanroom, and its beam is piped up into the machine.'],
+  light: ['Make the light', 'About 50,000 droplets of molten tin fall every second. The laser hits each one twice, and it flashes into a plasma that gives off EUV light: 13.5 nanometres, far shorter than any light used before it.'],
+  mirrors: ['No glass, only mirrors', 'Nothing transparent can focus this light, so there is not one lens. Mirrors from Zeiss steer it, each coated in over 100 layers. Scaled up to the size of Germany, their tallest bump would be about a tenth of a millimetre.'],
+  print: ['Print', 'The light bounces off the mask, picks up the pattern, and lands on the wafer four times smaller. Each flash of the field prints one die.'],
+};
+
 const _v = new THREE.Vector3();
 const _p = {};
 
@@ -221,6 +230,8 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
   const tagEls = {};
   const liveTags = new Set();
   function tag(id, x, y, dir, big, text) {
+    // skip a label that would sit under the masthead, off the page, or in the text column
+    if (y < 78 || y > stage.h - 24 || (stage.w > 860 && x < stage.w * 0.41)) return;
     let node = tagEls[id];
     if (!node) {
       node = tagEls[id] = el('div', { class: 'tag' });
@@ -368,6 +379,7 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
       }
     }
     if (!seg.step) P.target = 0;
+    if (seg.step?.mode === 'machine') objOp *= fab.dipAt(u);
     const peek = seg.step ? easeInOutCubic(P.k) : 0;
     if (peek > 0 && seg.view === 'object') {
       globeOp = peek;
@@ -463,7 +475,12 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
         const [big, small] = WAFER_TEXT[r.stage];
         setReadout('wafer', big || `Melt it: ${r.temp.toLocaleString('en-US')} °C`, small);
       } else if (seg.actor === 'fab') {
-        if (seg.step.mode === 'print') {
+        stage.ground.position.y = seg.step.mode === 'machine' && u < fab.cut ? -4.42 : -0.01;
+        if (seg.step.mode === 'machine') {
+          fab.setMachine(u);
+          fab.pose('machine', u, stage.rig);
+          setReadout('scanner', ...SCANNER_TEXT[fab.readout.phase]);
+        } else if (seg.step.mode === 'print') {
           fab.setPrint(u);
           fab.pose('print', u, stage.rig);
           const r = fab.readout;
@@ -513,7 +530,13 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     if (!seg.hero) explorer.post(seg.actor === 'transistor' && S.objOp > 0.9 ? 'transistor' : null);
     if (seg.view === 'object' && !seg.hero && S.objOp > 0.9 && stage.w > 860) {
       const u = S.u;
-      if (seg.actor === 'fab' && seg.step.mode === 'print' && u > 0.05 && u < 0.95) {
+      if (seg.actor === 'fab' && seg.step.mode === 'machine' && u < fab.cut) {
+        for (const g of fab.outsideTags) {
+          if (u < g.from) continue;
+          stage.project(_v.copy(g.at), _p);
+          tag(`fab:${g.id}`, _p.x, _p.y, g.dir, null, g.text);
+        }
+      } else if (seg.actor === 'fab' && seg.step.mode !== 'test' && u > 0.05 && u < 0.95) {
         for (const g of fab.tags) {
           stage.project(_v.copy(g.at), _p);
           tag(`fab:${g.id}`, _p.x, _p.y, g.dir, null, FAB_TAG_TEXT[g.id]);
