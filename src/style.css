@@ -92,6 +92,12 @@ a {
   inset: 0;
   z-index: 1;
   pointer-events: none;
+  /* it fades in once it has been drawn for the first time */
+  transition: opacity 0.9s ease;
+}
+body.is-loading #stage,
+body.is-loading .tools {
+  opacity: 0;
 }
 .layer {
   position: absolute;
@@ -134,9 +140,6 @@ a {
   stroke-width: 1.5;
 }
 
-body.is-loading .layer {
-  opacity: 0;
-}
 @media (min-width: 861px) {
   /* the globe dissolves before it reaches the text column */
   #globe-layer {

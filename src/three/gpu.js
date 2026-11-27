@@ -535,6 +535,15 @@ export function createGPU() {
     bga: [0, -0.5, 0, EX.bga],
   };
 
+  // The layers do not come apart as one. The lid leads and each layer beneath it follows
+  // a little later, so the package opens from the top down; all arrive together.
+  const LEAD = 0.26;
+  const TOP = 7; // the lid's place in the stack
+  const apart = (e, order = 0) => {
+    const t = span(e, ((TOP - order) / TOP) * LEAD, ((TOP - order) / TOP) * LEAD + 1 - LEAD);
+    return t * t * (3 - 2 * t);
+  };
+
   function layout() {
     const { explode: e, assembly: a, slide, lift, liftFrom } = state;
     for (const u of units) {
@@ -542,7 +551,7 @@ export function createGPU() {
       u.obj.visible = u.a0 < 0 || a > u.a0;
       // layers above the one being looked at move up out of the way
       const clear = u.order > liftFrom ? lift * 46 : 0;
-      u.obj.position.y = u.baseY + u.explodeY * e + u.flyY * (1 - k) + clear;
+      u.obj.position.y = u.baseY + u.explodeY * apart(e, u.order) + u.flyY * (1 - k) + clear;
       u.obj.position.z = u.baseZ - u.slide * slide * 260;
     }
   }

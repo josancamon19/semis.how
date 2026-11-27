@@ -89,11 +89,16 @@ function seo() {
   const built = new Date().toISOString().slice(0, 10);
   return {
     name: 'semis-seo',
-    transformIndexHtml(html) {
+    transformIndexHtml(html, ctx) {
+      // The three typefaces the first screen is set in are fetched straight away, so the
+      // headline does not appear in a stand-in face and then change. (Built site only.)
+      const fonts = Object.keys(ctx.bundle || {}).filter((f) => /-latin-wght-normal-[\w-]+\.woff2$/.test(f));
+      const preload = fonts.map((f) => `<link rel="preload" href="/${f}" as="font" type="font/woff2" crossorigin />`).join('\n    ');
       return html
         .replace('<!--prerender:parts-->', partsHtml())
         .replace('<!--prerender:journey-->', journeyHtml())
         .replace('<!--prerender:parties-->', partiesHtml())
+        .replace('<!--preload:fonts-->', preload)
         .replaceAll('__BUILD_DATE__', built);
     },
     generateBundle() {

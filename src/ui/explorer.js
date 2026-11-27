@@ -179,11 +179,23 @@ export function createExplorer({ stage, gpu, transistor }) {
     dom.detail.replaceChildren(nav, ...block(d, extra).filter(Boolean), actions);
   }
 
+  // ---------- the staged opening ----------
+  // The package is shown whole, then its layers lift apart in one slow move. The reader
+  // taking over (the slider, a part, scrolling on) ends it at once.
+  let introTween = null;
+  function endIntro(finish) {
+    if (!introTween) return;
+    introTween.kill();
+    introTween = null;
+    if (finish) S.explodeTarget = 1;
+  }
+
   // ---------- state changes ----------
   function selectPart(id) {
     S.part = id;
     gpu.setSelected(id);
     if (id) {
+      endIntro(false);
       S.explodeTarget = 1;
       S.liftFrom = VIEW[id].clear;
       S.liftTarget = VIEW[id].clear < 99 ? 1 : 0;
@@ -368,6 +380,7 @@ export function createExplorer({ stage, gpu, transistor }) {
   });
 
   dom.slider.addEventListener('input', () => {
+    endIntro(false);
     S.explodeTarget = dom.slider.value / 100;
   });
   dom.slider.addEventListener('pointerdown', () => (S.sliding = true));
@@ -484,6 +497,7 @@ export function createExplorer({ stage, gpu, transistor }) {
       setHover(null);
       gpu.setBlockHover(null, null);
       dom.tip.classList.remove('is-on');
+      endIntro(true);
       gsap.killTweensOf(S);
       S.fade = 1;
       S.drag = null;
@@ -516,15 +530,15 @@ export function createExplorer({ stage, gpu, transistor }) {
     update,
     post: layoutCallouts,
     setActive,
-    /** The one staged moment: the assembled package lifts apart. */
+    /** The one staged moment: the assembled package holds for a beat, then lifts apart. */
     intro() {
+      if (S.explodeTarget !== 0) return;
       if (reduced) {
         S.explode = S.explodeTarget = 1;
         return;
       }
-      gsap.delayedCall(0.9, () => {
-        if (S.explodeTarget === 0) S.explodeTarget = 1;
-      });
+      // eased at both ends, and slow enough to follow: the camera draws back in step with it
+      introTween = gsap.to(S, { explodeTarget: 1, duration: 1.6, ease: 'power1.inOut', delay: 0.95, onComplete: () => (introTween = null) });
     },
   };
 }

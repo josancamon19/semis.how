@@ -72,6 +72,7 @@ async function boot() {
   document.fonts.ready.then(onResize);
 
   let last = performance.now();
+  let drawn = 0;
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -82,12 +83,16 @@ async function boot() {
     journey.render(time, dt);
     if (explorer.state.active) explorer.post();
     journey.post();
+    // The stage stays hidden until it has really been drawn. The first frames are slow
+    // (the graphics card is being handed its shaders and textures), so the picture is
+    // faded in, and its opening move started, only once those are behind it.
+    if (drawn < 3 && ++drawn === 3) {
+      document.body.classList.remove('is-loading');
+      explorer.intro();
+    }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-
-  document.body.classList.remove('is-loading');
-  explorer.intro();
 
   if (import.meta.env.DEV) window.__dbg = { stage, actors, explorer, journey };
 }
