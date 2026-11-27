@@ -26,6 +26,21 @@ async function boot() {
     document.fonts.load('400 20px "Sofia Sans Variable"'),
   ]).catch(() => {});
 
+  // The 3D scenes need WebGL 2. Without it (an old browser, a crawler) the page keeps the
+  // plain text that was built into it, and stops here.
+  // (Adding ?static to the address shows that version on purpose.)
+  const probe = document.createElement('canvas');
+  let webgl = false;
+  try {
+    webgl = !!probe.getContext('webgl2') && !new URLSearchParams(location.search).has('static');
+  } catch {
+    webgl = false;
+  }
+  if (!webgl) {
+    document.body.classList.add('is-static');
+    return;
+  }
+
   initPopover();
 
   const stage = new ObjStage(document.getElementById('obj-canvas'));
@@ -40,6 +55,9 @@ async function boot() {
     datacenter: stage.add('datacenter', createDatacenter()),
   };
   stage.show('gpu');
+
+  // the scenes are up: the built-in copy of the text makes way for the real page
+  for (const node of document.querySelectorAll('.prerender')) node.remove();
 
   const explorer = createExplorer({ stage, gpu: actors.gpu, transistor: actors.transistor });
   const parties = createParties();

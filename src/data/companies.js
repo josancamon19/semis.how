@@ -4,6 +4,10 @@
 
 export const CHECKED = '26 November 2026';
 
+// How the diagram of companies introduces itself.
+export const PARTIES_INTRO =
+  'Every stage narrows to a handful of companies. Here are up to five at each one, laid out the way material moves: down the page, converging on one package. The bar under each name is its rough share of the world at that step.';
+
 const pub = (name, cc, listing, extra = {}) => ({ name, cc, status: 'public', listing, ...extra });
 const priv = (name, cc, owner, extra = {}) => ({ name, cc, status: 'private', owner, ...extra });
 

@@ -1,4 +1,4 @@
-import { STAGES, LINKS, MONEY, COMPANIES, COUNTRY_NAMES } from '../data/companies.js';
+import { STAGES, LINKS, MONEY, COMPANIES, COUNTRY_NAMES, PARTIES_INTRO } from '../data/companies.js';
 import { STEPS } from '../data/story.js';
 import { URLS, SHARES, formatShare, shareValue, hostOf } from '../data/shares.js';
 import { MARKET, MARKET_DATE, formatCap, groupValue, groupNote, privateFigure } from '../data/market.js';
@@ -40,7 +40,7 @@ export function createParties() {
     el('h2', { text: 'Who makes it' }),
     el('p', {
       class: 'lede',
-      text: 'Every stage narrows to a handful of companies. Here are up to five at each one, laid out the way material moves: down the page, converging on one package. The bar under each name is its rough share of the world at that step.',
+      text: PARTIES_INTRO,
     }),
     el('div', { class: 'legend' }, [
       el('span', {}, [el('i', { class: 'mark', dataset: { status: 'public' } }), 'Listed on a stock exchange']),

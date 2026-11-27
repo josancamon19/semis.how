@@ -1664,6 +1664,71 @@ body.in-journey #rail {
   }
 }
 
+/* ---------- the same words without the pictures ---------- */
+/* Written into the page when the site is built, for search engines and for any browser
+   that cannot draw the 3D scenes. The scripts remove it once the scenes are up. */
+.prerender {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  max-width: 44rem;
+  margin: 0 0 0 var(--col-left);
+  padding: 3rem var(--gutter) 3rem 0;
+}
+#parties .prerender {
+  margin-left: calc(var(--col-left) - var(--gutter));
+  padding: 0;
+}
+.prerender article,
+.prerender section {
+  margin: 0 0 3.5rem;
+}
+.prerender h2 {
+  font-size: clamp(2.2rem, 3.6vw, 3.2rem);
+  line-height: 0.95;
+  margin: 0.4rem 0 0.9rem;
+}
+.prerender h3 {
+  font-size: 1.5rem;
+  line-height: 1.05;
+  margin: 1.3rem 0 0.35rem;
+}
+.prerender p,
+.prerender ul,
+.prerender dl {
+  margin: 0 0 0.8rem;
+}
+.prerender dt {
+  font: 600 0.96rem/1.35 var(--label);
+  color: var(--fg-2);
+}
+.prerender dd {
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+}
+/* no WebGL: the page is the text alone */
+body.is-static .hint,
+body.is-static .tools,
+body.is-static #rail {
+  display: none;
+}
+body.is-static .hero {
+  min-height: 0;
+}
+body.is-static .hero .col {
+  position: static;
+  min-height: 0;
+}
+@media (max-width: 860px) {
+  .prerender {
+    margin-left: 0;
+    padding: 2rem var(--gutter);
+  }
+  #parties .prerender {
+    margin-left: 0;
+  }
+}
+
 /* ---------- one rhythm for everything stacked in a text column ---------- */
 /* Every gap in a step card, or in the part panel, is set here and nowhere else. */
 

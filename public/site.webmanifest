@@ -1,0 +1,13 @@
+{
+  "name": "semis.how",
+  "short_name": "semis.how",
+  "description": "An interactive explainer of how an AI GPU is made and who makes each part.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#eef1f0",
+  "theme_color": "#eef1f0",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

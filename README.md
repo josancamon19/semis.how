@@ -23,11 +23,18 @@ npm run build
 firebase deploy --only hosting
 ```
 
+## Search engines
+
+The page's text is built by scripts beside 3D scenes that need WebGL, which a crawler may not run. So `vite.config.js` writes the same words into `index.html` when the site is built: every step, every part, every stage and company. The scripts take that copy away once the scenes are up. Add `?static` to the address to see the text-only version a crawler gets.
+
+The build also writes `sitemap.xml`. `public/` holds `robots.txt`, the icons, the web manifest and `og.png`, the picture shown when the link is shared (a 1200 by 630 capture of the hero with the GPU taken apart). The title, description, share tags and structured data are in the head of `index.html`.
+
 ## Where things live
 
 | Path | What it holds |
 | --- | --- |
 | `src/data/story.js` | The journey: text, figures and globe choreography for each step |
+| `src/data/readouts.js` | What the long steps say as they are scrolled through |
 | `src/data/parts.js` | What each part of the GPU, die and transistor is |
 | `src/data/companies.js` | Stages, companies, listings and owners |
 | `src/data/shares.js` | Each company's website and rough world share, with sources |

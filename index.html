@@ -3,21 +3,70 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>semis.how: from sand to a packaged GPU</title>
-    <meta
-      name="description"
-      content="Take an AI GPU apart layer by layer, then follow every part back to where it comes from: the sand, the wafer, the machine that prints it, the packaging, the rack, the data center."
-    />
+    <title>How an AI GPU is made: from sand to data center | semis.how</title>
+    <meta name="description" content="Take an Nvidia AI GPU apart in 3D, then follow it from quartz rock to wafers, EUV lithography, packaging, racks and a data center. See who makes each part." />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <link rel="canonical" href="https://semis.how/" />
+    <meta name="theme-color" content="#eef1f0" />
+
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="semis.how" />
-    <meta property="og:title" content="semis.how: from sand to a packaged GPU" />
-    <meta
-      property="og:description"
-      content="Take an AI GPU apart layer by layer, then follow every part back to where it comes from: the sand, the wafer, the machine that prints it, the packaging, the rack, the data center."
-    />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="https://semis.how/" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2314171a'/%3E%3Crect x='7' y='7' width='18' height='18' fill='%23f5c518'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%2314171a'/%3E%3C/svg%3E" />
+    <meta property="og:title" content="How an AI GPU is made: from sand to data center" />
+    <meta property="og:description" content="Take an Nvidia AI GPU apart in 3D, then follow it from quartz rock to wafers, EUV lithography, packaging, racks and a data center. See who makes each part." />
+    <meta property="og:image" content="https://semis.how/og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="An AI GPU taken apart into its layers: lid, dies, memory stacks, silicon base, board and solder balls." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="How an AI GPU is made: from sand to data center" />
+    <meta name="twitter:description" content="Take an Nvidia AI GPU apart in 3D, then follow it from quartz rock to wafers, EUV lithography, packaging, racks and a data center. See who makes each part." />
+    <meta name="twitter:image" content="https://semis.how/og.png" />
+    <meta name="twitter:image:alt" content="An AI GPU taken apart into its layers: lid, dies, memory stacks, silicon base, board and solder balls." />
+
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://semis.how/#site",
+            "url": "https://semis.how/",
+            "name": "semis.how",
+            "description": "An interactive explainer of how an AI GPU is made and who makes each part.",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "Article",
+            "@id": "https://semis.how/#article",
+            "isPartOf": { "@id": "https://semis.how/#site" },
+            "mainEntityOfPage": "https://semis.how/",
+            "headline": "How an AI GPU is made: from sand to data center",
+            "description": "Take an Nvidia AI GPU apart in 3D, then follow it from quartz rock to wafers, EUV lithography, packaging, racks and a data center. See who makes each part.",
+            "image": ["https://semis.how/og.png"],
+            "datePublished": "2026-11-27",
+            "dateModified": "__BUILD_DATE__",
+            "inLanguage": "en",
+            "author": { "@type": "Organization", "name": "semis.how", "url": "https://semis.how/" },
+            "publisher": { "@type": "Organization", "name": "semis.how", "url": "https://semis.how/" },
+            "about": [
+              { "@type": "Thing", "name": "Semiconductor device fabrication" },
+              { "@type": "Thing", "name": "Graphics processing unit" },
+              { "@type": "Thing", "name": "Extreme ultraviolet lithography" },
+              { "@type": "Thing", "name": "Semiconductor supply chain" },
+              { "@type": "Thing", "name": "AI data center" }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body data-ambient="day" class="is-loading">
     <div id="backdrop" aria-hidden="true"></div>
@@ -78,9 +127,11 @@
         </div>
       </section>
 
-      <section id="journey" aria-label="The journey, from rock to rack"></section>
+      <!--prerender:parts-->
 
-      <section id="parties" aria-label="Who makes it"></section>
+      <section id="journey" aria-label="The journey, from rock to rack"><!--prerender:journey--></section>
+
+      <section id="parties" aria-label="Who makes it"><!--prerender:parties--></section>
     </main>
 
     <div id="popover" role="dialog" aria-label="Company" hidden></div>
