@@ -9,14 +9,17 @@
 export const STEPS = [
   {
     id: 'rock',
-    place: 'Everywhere, then China',
+    place: 'Everywhere',
     title: 'It starts as rock',
     body: [
       'The raw material is not the problem. Quartz rock is abundant across the world.',
-      'Smelting it gives rough silicon, a cheap commodity. China made 87% of it in 2025.',
+      'Smelting it gives rough silicon, a cheap commodity. China made 87% of it in 2025. Nearly all rough silicon goes into aluminium, silicones and solar panels, and chips take well under 1%.',
+      'The chip industry says its own is smelted elsewhere: in the United States, Brazil, Norway, France, Germany, Malaysia, South Korea and Australia.',
       'What runs short is the purified, chip-grade form, and each one narrows to a handful of plants.',
     ],
-    src: 'USGS; USGS via Metal Tech News',
+    // "well under 1%": polysilicon took about 12% of rough silicon in 2022 (US Department of
+    // Energy), and chips take 2.4% of polysilicon (TECHCET), both as cited by the SIA.
+    src: 'USGS; USGS via Metal Tech News; Semiconductor Industry Association',
     who: ['hoshine', 'easthope', 'ferroglobe', 'elkem'],
     whoLabel: 'Largest smelters. Point at one to find it on the globe.',
     note: 'Drag the globe to turn it. Pinch, or hold Ctrl and scroll, to zoom.',
@@ -25,13 +28,19 @@ export const STEPS = [
     ambient: 'day',
     globe: {
       sand: true,
+      // over China, where most rough silicon is made, then round to where the chips' own comes from
       focus: [
         [0, 18, 96, 6.5],
-        [1, 30, 100, 5.5],
+        [0.42, 30, 100, 5.5],
+        [0.62, 30, 100, 5.5],
+        [1, 57, 30, 5.2],
       ],
       routes: [],
-      places: [['china', 0.6]],
-      countries: ['CN'],
+      places: [
+        ['china', 0.3],
+        ['holla', 0.88],
+      ],
+      countries: ['CN', 'NO'],
     },
   },
   {
@@ -40,7 +49,8 @@ export const STEPS = [
     title: 'A few plants make it pure',
     body: [
       'Rough silicon is nowhere near clean enough to print on. A few chemical companies refine it into ultra-pure silicon, the feedstock that gets melted down to grow a crystal.',
-      'Germany’s Wacker leads, from its plant at Burghausen.',
+      'Germany’s Wacker leads, from its plant at Burghausen. With Hemlock, in Michigan, it makes about three-quarters of the chip-grade supply.',
+      'Wacker smelts part of its own rough silicon too, at Holla on the coast of Norway, and ships it to Germany.',
     ],
     purity: [
       ['Rough silicon', '98–99%', 'two nines', 2],
@@ -48,7 +58,7 @@ export const STEPS = [
       ['Chips', '99.999999999%', 'nine to eleven nines', 11],
     ],
     purityNote: 'At eleven nines, about one atom in a hundred billion is something other than silicon.',
-    src: 'Emergen Research. Purity grades are the standard industry ones.',
+    src: 'Emergen Research; Semiconductor Industry Association; Wacker. Purity grades are the standard industry ones.',
     who: ['wacker', 'hemlock', 'tokuyama', 'hpsc', 'oci'],
     whoLabel: 'Makers of chip-grade silicon',
     len: 140,
@@ -56,15 +66,15 @@ export const STEPS = [
     ambient: 'day',
     globe: {
       focus: [
-        [0, 30, 100, 5.5],
-        [0.55, 47, 56, 5.1],
+        [0, 57, 30, 5.2],
+        [0.5, 56, 11, 2.3],
       ],
-      routes: [['si', 0.18, 0.7]],
+      routes: [['si', 0.28, 0.72]],
       places: [
-        ['china', 0],
-        ['burghausen', 0.5],
+        ['holla', 0],
+        ['burghausen', 0.55],
       ],
-      countries: ['CN', 'DE'],
+      countries: ['NO', 'DE'],
     },
   },
   {
@@ -86,7 +96,7 @@ export const STEPS = [
     ambient: 'day',
     globe: {
       focus: [
-        [0, 47, 56, 5.1],
+        [0, 56, 11, 2.3],
         [0.4, 70, 150, 6.2],
       ],
       routes: [

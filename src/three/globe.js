@@ -9,8 +9,9 @@ const V3 = THREE.Vector3;
 const RAD = Math.PI / 180;
 
 // Countries the story names. Index 0 is "everywhere else".
-export const COUNTRY = { CN: 1, DE: 2, JP: 3, TW: 4, KR: 5, NL: 6, US: 7 };
-const ISO_NUM = { 156: 1, 276: 2, 392: 3, 158: 4, 410: 5, 528: 6, 840: 7 };
+export const COUNTRY = { CN: 1, DE: 2, JP: 3, TW: 4, KR: 5, NL: 6, US: 7, NO: 8 };
+const ISO_NUM = { 156: 1, 276: 2, 392: 3, 158: 4, 410: 5, 528: 6, 840: 7, 578: 8 };
+const SLOTS = 9; // those, and "everywhere else"
 
 export const ll = (lat, lon, r = 1, out = new V3()) => {
   const p = lat * RAD;
@@ -137,7 +138,7 @@ const DOT_VERT = /* glsl */ `
   uniform float uMorph;
   uniform float uSize;
   uniform float uMaxSize;
-  uniform float uHL[8];
+  uniform float uHL[9];
   varying float vHL;
   varying float vLanded;
   void main() {
@@ -294,7 +295,7 @@ export class Globe {
           uMorph: { value: 0 },
           uSize: { value: 10 },
           uMaxSize: { value: 40 },
-          uHL: { value: new Float32Array(8) },
+          uHL: { value: new Float32Array(SLOTS) },
           uColor: { value: new THREE.Color(THEME.day.dot) },
           uHot: { value: new THREE.Color(THEME.day.hot) },
           uSand: { value: new THREE.Color(C.sand) },
@@ -305,8 +306,8 @@ export class Globe {
       this.dots = new THREE.Points(geo, this.dotMat);
       this.earth.add(this.dots);
     }
-    this.hl = new Float32Array(8);
-    this.hlTarget = new Float32Array(8);
+    this.hl = new Float32Array(SLOTS);
+    this.hlTarget = new Float32Array(SLOTS);
 
     // outlines of the countries the story names, for when the camera comes close
     this.shapes = [];
@@ -625,7 +626,7 @@ export class Globe {
     const near = 1 + (camZ - 1) / this.fit;
 
     let changed = false;
-    for (let i = 1; i < 8; i++) {
+    for (let i = 1; i < SLOTS; i++) {
       const v = lerp(this.hl[i], this.hlTarget[i], 1 - Math.exp(-6 * dt));
       if (Math.abs(v - this.hl[i]) > 1e-4) changed = true;
       this.hl[i] = v;

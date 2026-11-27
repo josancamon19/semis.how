@@ -1,6 +1,8 @@
 // Places on the globe. `dir` is the side of the dot its label sits on.
 export const PLACES = {
   china: { lat: 36, lon: 103.5, name: 'China', note: 'Most rough silicon', dir: 'e' },
+  // Wacker smelts a quarter to a third of its own rough silicon here and ships it to Germany
+  holla: { lat: 63.29, lon: 9.09, name: 'Holla', note: 'Wacker’s own smelter', dir: 'w' },
   burghausen: { lat: 48.17, lon: 12.83, name: 'Burghausen', note: 'Wacker', dir: 'w' },
   sprucepine: { lat: 35.92, lon: -82.07, name: 'Spruce Pine', note: 'Quartz for the pot', dir: 'e' },
   shirakawa: { lat: 37.12, lon: 140.21, name: 'Shirakawa', note: 'Shin-Etsu', dir: 'e' },
@@ -23,7 +25,7 @@ export const PLACES = {
 
 // Routes show the usual direction of trade, not one particular shipment.
 export const ARCS = [
-  { id: 'si', from: 'china', to: 'burghausen' },
+  { id: 'si', from: 'holla', to: 'burghausen', lift: 0.035 },
   { id: 'poly', from: 'burghausen', to: 'shirakawa' },
   { id: 'quartz', from: 'sprucepine', to: 'shirakawa' },
   { id: 'wafers', from: 'shirakawa', to: 'tsmc' },
