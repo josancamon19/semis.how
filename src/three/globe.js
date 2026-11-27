@@ -24,6 +24,7 @@ const FILLED = new Set([COUNTRY.DE, COUNTRY.JP, COUNTRY.TW, COUNTRY.KR, COUNTRY.
 const IDENTITY = new THREE.Quaternion();
 const AXIS_X = new V3(1, 0, 0);
 const AXIS_Y = new V3(0, 1, 0);
+const AXIS_Z = new V3(0, 0, 1);
 
 /** Outline (and, for small countries, a fill) of one country, laid on the sphere. */
 function countryShape(f, withFill) {
@@ -345,7 +346,7 @@ export class Globe {
       const at = ll(p.lat, p.lon, 1);
       const g = new THREE.Group();
       g.position.copy(at).multiplyScalar(1.004);
-      g.lookAt(at.clone().multiplyScalar(2));
+      g.quaternion.setFromUnitVectors(AXIS_Z, at);
       const pulseMat = new THREE.MeshBasicMaterial({ color: THEME.day.ring, transparent: true, opacity: 0, depthWrite: false });
       const pulse = new THREE.Mesh(pulseGeo, pulseMat);
       g.add(new THREE.Mesh(disc, this.markerMat), new THREE.Mesh(ringGeo, this.ringMat), pulse);
@@ -590,7 +591,9 @@ export class Globe {
     }
     ll(place.lat, place.lon, 1, p.at);
     p.group.position.copy(p.at).multiplyScalar(1.0045);
-    p.group.lookAt(p.at.clone().multiplyScalar(2));
+    // Lay the dot flat on the surface. This is worked out in the globe's own frame:
+    // lookAt() works in world space, which is wrong once the globe has been turned.
+    p.group.quaternion.setFromUnitVectors(AXIS_Z, p.at);
     p.label.children[0].textContent = place.title;
     p.label.children[1].textContent = place.sub || '';
     p.on = true;
