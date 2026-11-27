@@ -80,6 +80,31 @@ function shareLines(id, stageId) {
   });
 }
 
+/**
+ * What a private company is worth, as far as anyone has said: a valuation from a deal or
+ * a funding round, and yearly sales where that is all there is. Each with its source.
+ */
+function privateLines(mk) {
+  if (mk.cap != null) return [];
+  const cite = (x) => {
+    const urls = x.sources || (x.source ? [x.source] : []);
+    if (!urls.length) return null;
+    return el('cite', {}, [' Source: ', ...urls.flatMap((u, i) => [i ? ', ' : null, el('a', { href: u, target: '_blank', rel: 'noopener noreferrer', text: hostOf(u) })]), '.']);
+  };
+  const tail = { market: '', raised: ' No valuation has been published.' };
+  const v = mk.valuation;
+  const s = mk.sales;
+  const value = v
+    ? el('p', { class: 'worth' }, [
+        el('b', { text: `About ${spellMoney(v.usdBn)}` }),
+        `, ${v.what} (${v.date}).${tail[v.kind] ?? ' Not a market price.'}${v.note ? ` ${v.note}` : ''}`,
+        cite(v),
+      ])
+    : null;
+  const sales = s ? el('p', { class: 'worth' }, [el('b', { text: `About ${spellMoney(s.usdBn)}` }), ` ${s.what}. Sales, not a valuation.`, cite(s)]) : null;
+  return (mk.lead === 'sales' ? [sales, value] : [value, sales]).filter(Boolean);
+}
+
 export function openCompany(target, id, role, stageId) {
   const c = COMPANIES[id];
   if (!c) return;
@@ -114,15 +139,7 @@ export function openCompany(target, id, role, stageId) {
           mk.capNote ? ` ${mk.capNote}` : null,
         ])
       : null,
-    mk.cap == null && mk.valuation
-      ? el('p', { class: 'worth' }, [
-          el('b', { text: `About ${spellMoney(mk.valuation.usdBn)}` }),
-          `, ${mk.valuation.what} (${mk.valuation.date}). Not a market price.`,
-          mk.valuation.source
-            ? el('cite', {}, [' Source: ', el('a', { href: mk.valuation.source, target: '_blank', rel: 'noopener noreferrer', text: hostOf(mk.valuation.source) }), '.'])
-            : null,
-        ])
-      : null,
+    ...privateLines(mk),
     role ? el('p', { text: `${role}.` }) : null,
     ...shareLines(id, stageId),
     !listed && c.owner ? el('p', { text: `Owner: ${c.owner}${/[.!?]$/.test(c.owner) ? '' : '.'}` }) : null,

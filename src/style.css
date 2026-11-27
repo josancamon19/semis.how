@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------
-   GPU, dissected
+   semis.how
    Light tells you where you are: cleanroom white outside, safelight
    yellow where the pattern is printed, dark in the data hall.
 ------------------------------------------------------------------- */
@@ -146,6 +146,8 @@ body.is-loading .layer {
   body.in-journey[data-step='print'] #obj-layer,
   body.in-journey[data-step='pattern'] #obj-layer,
   body.in-journey[data-step='transistor'] #obj-layer,
+  body.in-journey[data-step='site'] #obj-layer,
+  body.in-journey[data-step='tokens'] #obj-layer,
   body.in-journey[data-step='yield'] #obj-layer {
     -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 39.5%, #000 46%);
     mask-image: linear-gradient(90deg, transparent 0, transparent 39.5%, #000 46%);
@@ -720,6 +722,49 @@ body[data-ambient='yellow'] .analogy {
   font: 500 0.92rem/1.3 var(--label);
   color: var(--fg-2);
   margin-top: 0.3rem;
+}
+
+/* a question, and the reply written out token by token */
+.talk {
+  border-top: 2px solid var(--fg);
+  padding-top: 0.85rem;
+}
+.talk p {
+  margin: 0;
+}
+.talk .ask,
+.talk .say {
+  font: 700 1.9rem/1.2 var(--display);
+}
+.talk p > span {
+  display: block;
+  margin-bottom: 0.25rem;
+  font: 500 0.9rem/1.3 var(--label);
+  color: var(--fg-2);
+}
+.talk .say {
+  margin-top: 0.9rem;
+}
+.tok {
+  font-weight: 700;
+  white-space: pre-wrap;
+  padding: 0.04em 0;
+  border-radius: 2px;
+  opacity: 0;
+  background: color-mix(in srgb, var(--fg) 13%, transparent);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.tok:nth-of-type(even) {
+  background: color-mix(in srgb, var(--yellow) 42%, transparent);
+}
+.tok.is-on {
+  opacity: 1;
+}
+.talk .count {
+  margin-top: 0.75rem;
+  font: 500 0.92rem/1.3 var(--label);
+  color: var(--fg-2);
 }
 
 .cowos {
@@ -1648,6 +1693,7 @@ body.in-journey #rail {
 .card > .compare,
 .card > .readout,
 .card > .analogy,
+.card > .talk,
 .card > details,
 .card > .switch,
 .detail > .switch {

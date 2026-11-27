@@ -9,7 +9,7 @@ export const PLACES = {
   tsmc: { lat: 23.11, lon: 120.27, name: 'Tainan', note: 'TSMC', dir: 'w' },
   tongluo: { lat: 24.47, lon: 120.77, name: 'Tongluo', note: 'Testing', dir: 'w' },
   taoyuan: { lat: 25.06, lon: 121.28, name: 'Taoyuan', note: 'Foxconn', dir: 'e' },
-  guadalajara: { lat: 20.52, lon: -103.18, name: 'Guadalajara', note: 'Foxconn, Mexico', dir: 'w' },
+  guadalajara: { lat: 20.52, lon: -103.18, name: 'Guadalajara', note: 'Foxconn finishes racks', dir: 'w' },
   veldhoven: { lat: 51.42, lon: 5.4, name: 'Veldhoven', note: 'ASML', dir: 'n' },
   oberkochen: { lat: 48.78, lon: 10.1, name: 'Oberkochen', note: 'Zeiss mirrors', dir: 'e' },
   ditzingen: { lat: 48.83, lon: 9.07, name: 'Ditzingen', note: 'Trumpf laser', dir: 'w' },
@@ -17,7 +17,8 @@ export const PLACES = {
   icheon: { lat: 37.28, lon: 127.44, name: 'Icheon', note: 'SK hynix', dir: 'n' },
   kawasaki: { lat: 35.53, lon: 139.7, name: 'Kawasaki', note: 'Ajinomoto film', dir: 'e' },
   fukushima: { lat: 37.75, lon: 140.47, name: 'Fukushima', note: 'Nittobo glass cloth', dir: 'n' },
-  ashburn: { lat: 39.04, lon: -77.49, name: 'Ashburn, Virginia', note: 'A data center', dir: 'e' },
+  // the Stargate campus that Crusoe built and Oracle runs for OpenAI
+  abilene: { lat: 32.5, lon: -99.78, name: 'Abilene, Texas', note: 'Stargate campus', dir: 'e' },
 };
 
 // Routes show the usual direction of trade, not one particular shipment.
@@ -35,7 +36,7 @@ export const ARCS = [
   { id: 'cloth', from: 'fukushima', to: 'tsmc', lift: 0.11 },
   { id: 'totest', from: 'tsmc', to: 'tongluo', lift: 0.004 },
   { id: 'toboards', from: 'tongluo', to: 'taoyuan', lift: 0.003 },
-  { id: 'rack', from: 'taoyuan', to: 'ashburn' },
+  { id: 'rack', from: 'taoyuan', to: 'abilene' },
   { id: 'mex', from: 'taoyuan', to: 'guadalajara' },
-  { id: 'mexus', from: 'guadalajara', to: 'ashburn', lift: 0.06 },
+  { id: 'mexus', from: 'guadalajara', to: 'abilene', lift: 0.03 },
 ];

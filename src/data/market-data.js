@@ -7,7 +7,13 @@
 // quote      a page that shows the live price. Google Finance, except where it does not
 //            carry the exchange (Oslo, the Taipei Exchange).
 // valuation  private companies only: what a reported deal or funding round implies.
-//            Arithmetic on a deal price, not an appraisal.
+//            Arithmetic on a deal price, not an appraisal. `kind` marks the ones that
+//            are something else: 'market' (a thinly traded share price), 'book' (what
+//            the owner carries it at) or 'raised' (equity paid in, with no valuation).
+// sales      private companies only: latest yearly sales, where no recent valuation
+//            exists. `lead: 'sales'` shows it ahead of an old valuation.
+//            Private figures were checked on 26 November 2026 and converted at that
+//            day's ECB reference rates.
 // place      where to pin the company on the globe: its main plant for this chain where
 //            that is clear, otherwise its head office. `places` overrides it by stage.
 
@@ -26,6 +32,11 @@ export const MARKET = {
     }
   },
   "easthope": {
+    "sales": {
+      "usdBn": 27.2,
+      "what": "in 2025 revenue (181 billion yuan), as it reported to the list of China’s 500 largest private companies",
+      "source": "https://finance.sina.com.cn/zt_d/subject-1790044885"
+    },
     "place": {
       "city": "Shanghai",
       "cc": "CN",
@@ -60,10 +71,15 @@ export const MARKET = {
   },
   "sibelco": {
     "valuation": {
-      "usdBn": 3.5,
-      "date": "February 2024",
-      "what": "implied by its buyback of 18.94% of its shares for €609 million",
-      "source": "https://www.oaklins.com/at/en/deals/109735/"
+      "usdBn": 1.5,
+      "kind": "market",
+      "date": "November 2026",
+      "what": "at the €4,000 its thinly traded shares last fetched on Euronext’s Expert Market",
+      "note": "Its own buyback in February 2024, at €6,850 a share, priced it at about $3.5 billion.",
+      "sources": [
+        "https://simplywall.st/stocks/be/materials/ebr-094426466/scr-sibelco-shares",
+        "https://www.sibelco.com/en/news/sibelco-buys-back-18-93-of-its-own-shares"
+      ]
     },
     "place": {
       "city": "Spruce Pine",
@@ -74,6 +90,18 @@ export const MARKET = {
     }
   },
   "quartzcorp": {
+    "valuation": {
+      "usdBn": 0.29,
+      "kind": "book",
+      "date": "June 2026",
+      "what": "at book value: Imerys carries its half at €134 million",
+      "source": "https://echanges.dila.gouv.fr/OPENDATA/AMF/ECO/2026/07/FCECO082823_20260730.pdf"
+    },
+    "sales": {
+      "usdBn": 0.18,
+      "what": "in 2025 revenue (€167 million), half the year before",
+      "source": "https://www.webdisclosure.com/press-release/imerys-epa-nk-imeryspressreleasefy2025eng19feb2026vf-H2PfC0DDjjq"
+    },
     "place": {
       "city": "Spruce Pine",
       "cc": "US",
@@ -86,9 +114,15 @@ export const MARKET = {
     "valuation": {
       "usdBn": 4.4,
       "date": "June 2017",
-      "what": "implied by ASML paying €1.0 billion for 24.9%; an old figure",
+      "what": "implied by ASML paying €1.0 billion for 24.9%; an old figure, smaller than a year of its revenue today",
       "source": "https://www.asml.com/en/news/press-releases/2016/zeiss-and-asml-strengthen-partnership-for-next-generation-of-euv-lithography"
     },
+    "sales": {
+      "usdBn": 5.5,
+      "what": "in revenue in the year to September 2025 (€5.06 billion)",
+      "source": "https://www.zeiss.com/corporate/en/about-zeiss/present/newsroom/press-releases/2025/end-of-year.html"
+    },
+    "lead": "sales",
     "place": {
       "city": "Oberkochen",
       "cc": "DE",
@@ -98,6 +132,11 @@ export const MARKET = {
     }
   },
   "trumpf": {
+    "sales": {
+      "usdBn": 4.8,
+      "what": "in sales in the year to June 2026 (€4.34 billion)",
+      "source": "https://www.trumpf.com/en_GB/newsroom/global-press-releases/press-release-detail-page/release/trumpf-leaves-crisis-behind-sales-just-above-previous-year-order-intake-rises-by-7-percent-leibinger-kammueller-slight-economic-turnaround-us-overtakes-germany-as-largest-single-market-10217/"
+    },
     "place": {
       "city": "Ditzingen",
       "cc": "DE",
@@ -169,11 +208,17 @@ export const MARKET = {
   },
   "hemlock": {
     "valuation": {
-      "usdBn": 1.8,
+      "usdBn": 0.62,
       "date": "September 2020",
-      "what": "implied by Corning paying $725 million for DuPont’s 40.25%; an old figure",
-      "source": "https://www.pv-tech.org/hemlock-gets-new-boss-on-ownership-change"
+      "what": "implied by Hemlock buying back DuPont’s 40.25% stake for $250 million; an old figure",
+      "source": "https://s203.q4cdn.com/212458750/files/doc_news/2020/09/1/Update-on-Corning-s-Ownership-9-9-20.pdf"
     },
+    "sales": {
+      "usdBn": 1.46,
+      "what": "in 2025 sales for the Corning division it leads, which also holds Corning’s solar businesses",
+      "source": "https://www.sec.gov/Archives/edgar/data/24741/000002474126000124/glw-20251231.htm"
+    },
+    "lead": "sales",
     "place": {
       "city": "Hemlock (Michigan)",
       "cc": "US",
@@ -195,6 +240,13 @@ export const MARKET = {
     }
   },
   "hpsc": {
+    "valuation": {
+      "usdBn": 0.13,
+      "kind": "book",
+      "date": "March 2023",
+      "what": "the net assets SUMCO took on (about ¥20 billion) when it bought the company for a nominal sum",
+      "source": "https://disclosure2dl.edinet-fsa.go.jp/searchdocument/pdf/S100T41C.pdf"
+    },
     "place": {
       "city": "Yokkaichi",
       "cc": "JP",
@@ -229,7 +281,7 @@ export const MARKET = {
     }
   },
   "amat": {
-    "cap": 247.0,
+    "cap": 247,
     "capDate": "2026-11-25",
     "quote": "https://www.google.com/finance/quote/AMAT:NASDAQ",
     "place": {
@@ -372,7 +424,7 @@ export const MARKET = {
     }
   },
   "marvell": {
-    "cap": 115.0,
+    "cap": 115,
     "capDate": "2026-11-25",
     "quote": "https://www.google.com/finance/quote/MRVL:NASDAQ",
     "place": {
@@ -412,10 +464,10 @@ export const MARKET = {
   },
   "etched": {
     "valuation": {
-      "usdBn": 10.3,
-      "date": "July 2026",
-      "what": "at its Series C funding round",
-      "source": "https://siliconangle.com/2026/07/23/ai-chip-startup-etched-doubles-valuation-10-3b-new-300m-round/"
+      "usdBn": 21,
+      "date": "August 2026",
+      "what": "at a funding round led by Jane Street, double its value a month earlier",
+      "source": "https://techcrunch.com/2026/08/18/etcheds-valuation-doubles-to-21b-in-a-month/"
     },
     "place": {
       "city": "San Jose",
@@ -457,7 +509,7 @@ export const MARKET = {
       "city": "Hsinchu",
       "cc": "TW",
       "lat": 24.78,
-      "lon": 121.0,
+      "lon": 121,
       "kind": "head office"
     }
   },
@@ -475,9 +527,10 @@ export const MARKET = {
   },
   "sksiltron": {
     "valuation": {
-      "usdBn": 2.3,
+      "usdBn": 2.4,
       "date": "July 2026",
-      "what": "implied by the sale of a 70.6% stake to Doosan for 2.3 trillion won",
+      "what": "implied by SK’s agreed sale of a 70.6% stake to Doosan for 2.3 trillion won",
+      "note": "The sale had not closed when this was checked.",
       "source": "https://www.koreatimes.co.kr/business/companies/20260731/sk-signs-16-bil-to-sell-chip-materials-firm-sk-siltron-to-doosan"
     },
     "place": {
@@ -490,10 +543,10 @@ export const MARKET = {
   },
   "skspecialty": {
     "valuation": {
-      "usdBn": 2.1,
+      "usdBn": 2.3,
       "date": "March 2025",
-      "what": "implied by the sale of an 85% stake for about 2.6 trillion won",
-      "source": "https://www.asiae.co.kr/en/article/2025033117551819028"
+      "what": "implied by Hahn & Company buying an 85% stake for about 2.6 trillion won",
+      "source": "https://www.kedglobal.com/newsView/ked202504010003"
     },
     "place": {
       "city": "Yeongju",
@@ -504,7 +557,7 @@ export const MARKET = {
     }
   },
   "peric": {
-    "cap": 9.0,
+    "cap": 9,
     "capDate": "2026-11-26",
     "quote": "https://www.google.com/finance/quote/688146:SHA",
     "place": {
@@ -523,7 +576,7 @@ export const MARKET = {
       "city": "Shibukawa",
       "cc": "JP",
       "lat": 36.49,
-      "lon": 139.0,
+      "lon": 139,
       "kind": "plant"
     }
   },
@@ -588,7 +641,7 @@ export const MARKET = {
     }
   },
   "resonac": {
-    "cap": 14.0,
+    "cap": 14,
     "capDate": "2026-11-26",
     "quote": "https://www.google.com/finance/quote/4004:TYO",
     "place": {
@@ -600,7 +653,7 @@ export const MARKET = {
     }
   },
   "mitsuikinzoku": {
-    "cap": 4.0,
+    "cap": 4,
     "capDate": "2026-11-26",
     "quote": "https://www.google.com/finance/quote/5706:TYO",
     "place": {
@@ -753,6 +806,13 @@ export const MARKET = {
     }
   },
   "rapidus": {
+    "valuation": {
+      "usdBn": 2.7,
+      "kind": "raised",
+      "date": "June 2026",
+      "what": "raised in equity so far (¥425 billion), ¥250 billion of it from the Japanese government",
+      "source": "https://www.design-reuse.com/news/202530620-rapidus-completes-150-billion-yen-funding-round-from-japan-government/"
+    },
     "place": {
       "city": "Chitose",
       "cc": "JP",
@@ -787,7 +847,7 @@ export const MARKET = {
   },
   "shinko": {
     "valuation": {
-      "usdBn": 4.7,
+      "usdBn": 4.3,
       "date": "completed March 2025",
       "what": "the price at which it was taken private (¥684.9 billion), agreed in 2023",
       "source": "https://ca.finance.yahoo.com/news/2-japan-state-backed-jic-062735726.html"
@@ -882,7 +942,7 @@ export const MARKET = {
     }
   },
   "quanta": {
-    "cap": 35.0,
+    "cap": 35,
     "capDate": "2026-11-26",
     "quote": "https://www.google.com/finance/quote/2382:TPE",
     "place": {

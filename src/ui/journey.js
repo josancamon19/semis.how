@@ -41,7 +41,7 @@ const PATTERN_TEXT = {
   flat: ['The pattern is flat', 'Seen from above, this is all of it: strips and squares, the same few shapes over and over. Twenty transistors are in view.'],
   stack: ['One drawing per layer', 'Lift them apart and the pattern is a short stack of flat drawings, each printed from its own mask. A real chip has dozens.'],
   build: [null, 'Light only marks where. After each exposure the fab etches material away, or lays it down, wherever the drawing says. Then the next drawing goes on top.'],
-  built: ['Flat drawings, stacked into 3D', 'Transistors at the bottom, copper wiring above. A real chip carries on up through more than ten layers of wiring.'],
+  built: ['Flat drawings, stacked into 3D', 'Transistors at the bottom, copper wiring above. A real chip carries on up through ten or more layers of wiring.'],
 };
 // What it says on the way in, by how wide the view still is (in nanometres).
 const ZOOM_TEXT = [
@@ -55,6 +55,13 @@ const SWITCH_TEXT = {
   arrive: ['A gate crossing a fin', 'Each crossing is one transistor. The fin stands up so the gate can wrap it on three sides. That grip is what lets a switch this small turn fully off.'],
   on: ['Voltage on: current flows', 'Charge is pulled into the fin under the gate and crosses from source to drain.'],
   off: ['Voltage off: blocked', 'The channel closes. Charge piles up at the gate and waits.'],
+};
+// What the data center step says, from the air down into one aisle.
+const SITE_TEXT = {
+  site: ['Mostly not computers', 'The racks are in the eight buildings. Nearly everything else on the site is there to bring power in or take heat out.'],
+  hall: ['One building', 'Four data halls round a utility block. Each hall holds about 500 racks and draws up to 25 megawatts.'],
+  rows: ['Take a roof off', 'Row after row of racks. Water runs to every chip in a closed loop, and the chillers outside cool it again.'],
+  aisle: ['One aisle', 'The lights stay off unless someone comes in to work. Each cabinet is a rack like the one you just built: about a ton and a half, drawing up to 142 kilowatts.'],
 };
 /** "1.8 mm across", "70 micrometres across", "290 nanometres across": two figures, no more. */
 function across(nm) {
@@ -103,6 +110,16 @@ function buildStep(s, i) {
     ...s.body.map((t) => el('p', { text: t })),
     s.toggle ? el('label', { class: 'switch' }, [el('input', { type: 'checkbox', checked: true, dataset: { gate: '1' } }), 'Voltage on the gate']) : null,
     s.readout ? el('p', { class: 'readout', dataset: { readout: s.readout }, 'aria-live': 'off' }) : null,
+    s.talk
+      ? el('div', { class: 'talk' }, [
+          el('p', { class: 'ask' }, [el('span', { text: s.talk.askLabel }), s.talk.ask]),
+          el('p', { class: 'say', 'aria-label': s.talk.tokens.join('') }, [
+            el('span', { text: s.talk.sayLabel }),
+            ...s.talk.tokens.map((t) => el('b', { class: 'tok', 'aria-hidden': 'true', text: t })),
+          ]),
+          el('p', { class: 'count' }),
+        ])
+      : null,
     ...(s.purity ? purityLadder(s.purity, s.purityNote) : []),
     s.compare
       ? el('table', { class: 'compare' }, [
@@ -144,7 +161,7 @@ function buildStep(s, i) {
  * which canvas, which light, where the globe looks, how far each animation has run.
  */
 export function createJourney({ stage, actors, explorer, places, arcs }) {
-  const { gpu, ingot, fab, scanner, rack, pattern } = actors;
+  const { gpu, ingot, fab, scanner, rack, pattern, datacenter } = actors;
   // the transistor the journey switches: the one inside the pattern, not the hero's
   const transistor = pattern.toi;
   const reduced = prefersReducedMotion();
@@ -243,8 +260,9 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
 
   const ambOf = (seg, t) => {
     const a = seg.ambient;
-    if (a === 'rack') {
-      const k = smoothstep(0.74, 0.92, t);
+    if (a === 'hall') {
+      // daylight outside the data center, lights off once you are in the hall
+      const k = datacenter.night('site', t);
       return { day: 1 - k, yellow: 0, dark: k };
     }
     return { day: +(a === 'day'), yellow: +(a === 'yellow'), dark: +(a === 'dark') };
@@ -297,6 +315,8 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     transistor.setOn(gateBox.checked);
   });
   const cowosEls = [...dom.journey.querySelectorAll('.cowos [data-k]')];
+  const talk = [...dom.journey.querySelectorAll('.talk .tok')];
+  const talkCount = dom.journey.querySelector('.talk .count');
 
   const S = { y: window.scrollY, k: 0, t: 0, u: 0, objOp: 1, globeOp: 0, seg: segs[0] };
 
@@ -412,6 +432,8 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     const fout = !next || next.key === seg.key ? 1 : 1 - smoothstep(pinned + 31, pinned + 47, into);
     const op = fin * fout;
     let objOp = seg.view === 'object' ? op * explorer.state.fade : 0;
+    // the picture dips out for a moment as the camera goes through the data center's roof
+    if (seg.actor === 'datacenter') objOp *= datacenter.dip(seg.step.mode, u);
     let globeOp = seg.view === 'globe' ? op : 0;
 
     // a company being looked for brings the globe forward, whatever was showing;
@@ -571,6 +593,19 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
       } else if (seg.actor === 'rack') {
         rack.set(u);
         rack.pose(u, stage.rig);
+      } else if (seg.actor === 'datacenter') {
+        const mode = seg.step.mode;
+        // the reply is written a token at a time as you scroll
+        const said = mode === 'tokens' ? Math.round(span(u, 0.14, 0.84) * talk.length) : 0;
+        datacenter.set(mode, u, said);
+        datacenter.pose(mode, u, stage.rig, stage.w <= 860);
+        if (mode === 'site') setReadout('site', ...SITE_TEXT[datacenter.readout.phase]);
+        if (mode === 'tokens') {
+          put('said', said, (n) => {
+            talk.forEach((node, i) => node.classList.toggle('is-on', i < n));
+            talkCount.textContent = n === 0 ? 'Scroll, and it answers.' : n < talk.length ? `Token ${n} of ${talk.length}` : `${talk.length} tokens. That is the whole reply.`;
+          });
+        }
       }
       if (seg.step.id !== 'transistor') gateManual = false;
     }
@@ -597,6 +632,11 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
         for (const g of fab.tags) {
           stage.project(_v.copy(g.at), _p);
           tag(`fab:${g.id}`, _p.x, _p.y, g.dir, null, g.text);
+        }
+      } else if (seg.actor === 'datacenter') {
+        for (const g of datacenter.tagsAt(seg.step.mode, u)) {
+          stage.project(_v.copy(g.at), _p);
+          tag(`dc:${g.id}`, _p.x, _p.y, g.dir, null, g.text);
         }
       } else if (seg.actor === 'rack') {
         for (const g of rack.tags) {
@@ -653,6 +693,9 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
   });
 
   measure();
+  // If the text column changes height after the last resize (a late font, a narrower
+  // layout settling), every step below it has moved: measure again.
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => measure()).observe(dom.journey);
   return {
     globe,
     state: S,

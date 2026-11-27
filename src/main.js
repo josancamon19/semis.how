@@ -11,6 +11,7 @@ import { createFab } from './three/fab.js';
 import { createScanner } from './three/scanner.js';
 import { createPattern } from './three/pattern.js';
 import { createRack } from './three/rack.js';
+import { createDatacenter } from './three/datacenter.js';
 import { PLACES, ARCS } from './data/geo.js';
 import { createExplorer } from './ui/explorer.js';
 import { createJourney } from './ui/journey.js';
@@ -36,6 +37,7 @@ async function boot() {
     scanner: stage.add('scanner', createScanner()),
     pattern: stage.add('pattern', createPattern()),
     rack: stage.add('rack', createRack()),
+    datacenter: stage.add('datacenter', createDatacenter()),
   };
   stage.show('gpu');
 

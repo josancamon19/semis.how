@@ -1,7 +1,7 @@
 import { STAGES, LINKS, MONEY, COMPANIES, COUNTRY_NAMES } from '../data/companies.js';
 import { STEPS } from '../data/story.js';
 import { URLS, SHARES, formatShare, shareValue, hostOf } from '../data/shares.js';
-import { MARKET, MARKET_DATE, formatCap, groupValue, groupNote } from '../data/market.js';
+import { MARKET, MARKET_DATE, formatCap, groupValue, groupNote, privateFigure } from '../data/market.js';
 import { el } from '../lib/util.js';
 import { openCompany, chip } from './popover.js';
 
@@ -44,7 +44,7 @@ export function createParties() {
     }),
     el('div', { class: 'legend' }, [
       el('span', {}, [el('i', { class: 'mark', dataset: { status: 'public' } }), 'Listed on a stock exchange']),
-      el('span', {}, [el('i', { class: 'mark', dataset: { status: 'private' } }), 'Privately held']),
+      el('span', {}, [el('i', { class: 'mark', dataset: { status: 'private' } }), 'Privately held. Shown with its latest valuation, or yearly sales where there is none']),
       el('span', {}, [el('i', { class: 'bar-key' }), 'Rough share of the world at that step']),
       el('span', {}, [el('b', { class: 'cap-key', text: '$69B' }), `Market value at ${MARKET_DATE}. The ticker beside it opens the live quote`]),
       el('span', {}, [el('b', { class: 'tight', text: 'Tight step 1' }), 'The steps that bind first, in order']),
@@ -75,7 +75,7 @@ export function createParties() {
         const url = row?.url || URLS[id];
         const mk = MARKET[id] || {};
         const cap = formatCap(mk.cap);
-        const worth = !cap && mk.valuation ? formatCap(mk.valuation.usdBn) : null;
+        const priv = privateFigure(mk);
         // each row is one bar of a bar chart: its length is the company's share of the world
         return el('li', { class: 'row', dataset: { cc: c.cc, status: c.status }, style: `--share:${Math.min(100, shareValue(row?.share))}%` }, [
           el(
@@ -102,7 +102,7 @@ export function createParties() {
               ? el('a', { class: 'tick', href: mk.quote, target: '_blank', rel: 'noopener noreferrer', title: `${c.listing}: open the live quote`, text: shortListing(c) })
               : el('span', { class: 'tick', text: shortListing(c) }),
             cap ? el('span', { class: 'cap', title: `Market value${mk.capDate ? ` at the close on ${mk.capDate}` : ''}`, text: cap }) : null,
-            worth ? el('span', { class: 'cap', title: `${mk.valuation.what}, ${mk.valuation.date}`, text: `valued ${worth}` }) : null,
+            priv ? el('span', { class: 'cap', title: priv.title, text: priv.text }) : null,
             row?.of ? el('span', { class: 'of', text: `of ${row.of}` }) : null,
             row?.extra ? el('span', { class: 'of', text: row.extra }) : null,
             url ? el('a', { class: 'site', href: url, target: '_blank', rel: 'noopener noreferrer', text: hostOf(url) }) : null,

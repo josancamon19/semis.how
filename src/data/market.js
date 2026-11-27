@@ -35,6 +35,19 @@ export function groupValue(ids) {
   return { total, n, count: seen.size };
 }
 
+/**
+ * The one figure to print beside a private company: its latest valuation, or its yearly
+ * sales where that is the better guide. Nothing for a listed company.
+ */
+export function privateFigure(m) {
+  if (!m || m.cap != null) return null;
+  const { valuation: v, sales: s } = m;
+  if (s && (!v || m.lead === 'sales')) return { text: `sales ${formatCap(s.usdBn)}`, title: `About ${formatCap(s.usdBn)} ${s.what}` };
+  if (!v) return null;
+  const word = { book: 'book value', raised: 'raised' }[v.kind] || 'valued';
+  return { text: `${word} ${formatCap(v.usdBn)}`, title: `${v.what}, ${v.date}` };
+}
+
 /** "of the 4 listed", or nothing when every company in the group is counted. */
 export function groupNote({ n, count }) {
   if (n === count) return '';
