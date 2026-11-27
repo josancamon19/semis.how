@@ -134,7 +134,8 @@ export function createFab() {
   };
 
   // ----- wafer on its stage -----
-  const base = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 4.6), solid(0xdfe4e6, { roughness: 0.6 }));
+  // the wafer stage: a dark slab the wafer glides over
+  const base = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 4.6), solid(0x343a41, { roughness: 0.55, metalness: 0.2 }));
   base.position.set(1.15, 0.07, 0);
   base.receiveShadow = true;
   addEdges(base, edge);
@@ -173,14 +174,22 @@ export function createFab() {
   // ----- the scanner, drawn as an optical bench -----
   const machine = new THREE.Group();
   bench.add(machine);
-  const board = new THREE.Mesh(new THREE.BoxGeometry(7.6, 4.4, 0.08), solid(0xf7f9f9, { roughness: 0.8 }));
-  board.position.set(-1.0, 2.5, -1.0);
-  board.receiveShadow = true;
-  addEdges(board, inkLine(0.3));
-  machine.add(board);
-
   const mirrorMat = solid(0xdfe6ea, { metalness: 1, roughness: 0.1 });
   const mountMat = solid(0x565f67, { roughness: 0.6 });
+  // The optics hang in open space: each part carries its own small mount, and nothing
+  // stands behind them, so the beam is read against the page.
+  const mountOn = (at, n, len = 0.26) => {
+    const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, len, 12), mountMat);
+    stub.quaternion.setFromUnitVectors(UP, n);
+    stub.position.copy(at).addScaledVector(n, -(0.08 + len / 2));
+    const block = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.34), mountMat);
+    block.quaternion.copy(stub.quaternion);
+    block.position.copy(at).addScaledVector(n, -(0.08 + len + 0.1));
+    block.castShadow = true;
+    addEdges(block, edge);
+    machine.add(stub, block);
+  };
+
   function mirror(at, from, to, r) {
     const n = new V3().subVectors(from, at).normalize().add(new V3().subVectors(to, at).normalize()).normalize();
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.08, 48), [mountMat, mirrorMat, mountMat]);
@@ -188,10 +197,8 @@ export function createFab() {
     m.position.copy(at).addScaledVector(n, -0.04);
     m.castShadow = true;
     addEdges(m, edge, 40);
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.0, 10), mountMat);
-    rod.rotation.x = Math.PI / 2;
-    rod.position.set(at.x - n.x * 0.1, at.y - n.y * 0.1, -0.5);
-    machine.add(m, rod);
+    machine.add(m);
+    mountOn(at, n);
     return m;
   }
   mirror(P.a, P.source, P.mask, 0.5);
@@ -215,10 +222,7 @@ export function createFab() {
   maskStage.position.set(P.mask.x, P.mask.y + 0.17, 0);
   maskStage.castShadow = true;
   addEdges(maskStage, edge);
-  const maskRod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 10), mountMat);
-  maskRod.rotation.x = Math.PI / 2;
-  maskRod.position.set(P.mask.x, P.mask.y + 0.17, -0.85);
-  machine.add(mask, maskStage, maskRod);
+  machine.add(mask, maskStage);
 
   // the source: tin droplets, a laser, and a collector dish behind the flash
   const axis = new V3().subVectors(P.a, P.source).normalize();
@@ -231,16 +235,17 @@ export function createFab() {
   dish.quaternion.setFromUnitVectors(UP, axis);
   dish.position.copy(P.source).addScaledVector(axis, -0.26);
   dish.castShadow = true;
+  mountOn(P.source.clone().addScaledVector(axis, -0.26), axis, 0.2);
   addEdges(dish, edge, 50);
   machine.add(dish);
 
   const nozzle = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.26), mountMat);
   nozzle.position.set(P.source.x, P.source.y + 1.12, 0);
   addEdges(nozzle, edge);
-  const nozzleRod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 10), mountMat);
-  nozzleRod.rotation.x = Math.PI / 2;
-  nozzleRod.position.set(P.source.x, P.source.y + 1.12, -0.5);
-  machine.add(nozzle, nozzleRod);
+  // the tin supply line, coming down to the nozzle
+  const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 10), mountMat);
+  feed.position.set(P.source.x, P.source.y + 1.72, 0);
+  machine.add(nozzle, feed);
 
   const DROPS = 7;
   const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 10, 8), solid(0xaab2b8, { metalness: 0.9, roughness: 0.25 }), DROPS);
@@ -424,7 +429,7 @@ export function createFab() {
 
   /** When, in the machine step, the view cuts from the outside of the machine to the inside. */
   const CUT = 0.45;
-  const dipAt = (u) => (u < CUT ? 1 - smoothstep(CUT - 0.07, CUT - 0.005, u) : smoothstep(CUT + 0.005, CUT + 0.07, u));
+  const dipAt = (u) => (u < CUT ? 1 - smoothstep(CUT - 0.04, CUT - 0.004, u) : smoothstep(CUT + 0.004, CUT + 0.04, u));
 
   /** u = 0..1: walk round the machine, see the laser downstairs, then open it up. */
   function setMachine(u) {

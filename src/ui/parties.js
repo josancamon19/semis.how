@@ -167,33 +167,75 @@ export function createParties() {
     );
   }
 
-  // Which stages carry the most market value: one bar per stage, largest first.
+  // Which stages carry the most market value. One bar per stage, largest first, and each
+  // block in a bar is one company, so it is plain who is being added up.
   const ranked = STAGES.map((s) => ({ s, worth: groupValue(s.companies.map(([id]) => id)) }))
     .filter((r) => r.worth.n)
     .sort((a, b) => b.worth.total - a.worth.total);
+  const top = ranked.length ? ranked[0].worth.total : 1;
   const chart = ranked.length
     ? el('div', { class: 'value' }, [
         el('h3', { text: 'Where the market value sits' }),
         el('p', {
           class: 'value-note',
-          text: 'The combined market value of the listed companies named at each stage, largest first. Whole companies are counted, so a giant such as Samsung or Alphabet counts in full at every stage it appears in. Set it against the share bars below: a small stage with one supplier can matter more than its size suggests.',
+          text: 'Each bar adds up what the stock market says the listed companies at one stage are worth. Each block in a bar is one company, named underneath. Biggest stage first.',
         }),
         el(
           'ol',
           { class: 'value-rows' },
-          ranked.map(({ s, worth }) =>
-            el('li', { style: `--w:${((worth.total / ranked[0].worth.total) * 100).toFixed(2)}%` }, [
-              el('a', { href: `#stage-${s.id}`, text: s.name }),
-              el('span', { class: 'vtrack' }, el('i', { class: 'vbar' })),
-              el('b', { text: formatCap(worth.total) }),
-              el('span', { class: 'vn', text: worth.n === worth.count ? `${worth.n} companies` : `${worth.n} of ${worth.count} listed` }),
-            ])
-          )
+          ranked.map(({ s, worth }) => {
+            const members = s.companies
+              .map(([id, role]) => ({ id, role, c: COMPANIES[id], cap: MARKET[id]?.cap }))
+              .sort((p, q) => (q.cap ?? -1) - (p.cap ?? -1));
+            const listed = members.filter((m) => m.cap != null);
+            const unlisted = members.filter((m) => m.cap == null);
+            return el('li', {}, [
+              el('div', { class: 'vname' }, [el('a', { href: `#stage-${s.id}`, text: s.name }), el('span', { text: s.what })]),
+              el(
+                'div',
+                { class: 'vtrack' },
+                el(
+                  'div',
+                  { class: 'vstack', style: `width:${Math.max(0.4, (worth.total / top) * 100).toFixed(2)}%` },
+                  listed.map((m) =>
+                    el(
+                      'button',
+                      {
+                        class: 'vseg',
+                        type: 'button',
+                        style: `flex:${m.cap} 1 0`,
+                        title: `${m.c.name}: ${formatCap(m.cap)}`,
+                        'aria-label': `${m.c.name}, ${formatCap(m.cap)}`,
+                        'aria-expanded': 'false',
+                        onclick: (e) => {
+                          e.stopPropagation();
+                          openCompany(e.currentTarget, m.id, m.role, s.id);
+                        },
+                      },
+                      el('span', { text: m.c.name })
+                    )
+                  )
+                )
+              ),
+              el('b', { class: 'vtotal', text: formatCap(worth.total) }),
+              el('p', { class: 'vcos' }, [
+                listed.map((m) => `${m.c.name} ${formatCap(m.cap)}`).join(', '),
+                unlisted.length ? `. Not listed, so not counted: ${unlisted.map((m) => m.c.name).join(', ')}` : '',
+                '.',
+              ]),
+            ]);
+          })
         ),
+        el('p', {
+          class: 'value-note small',
+          text: `Values at ${MARKET_DATE}. Whole companies are counted, so Samsung appears in full under memory, foundry and packaging, and Amazon and Alphabet under both designers and data centers. Size is not the same as leverage: set these bars against the share bars below, where a small stage with one supplier stands out.`,
+        }),
       ])
     : null;
 
   root.append(...[head, chart, funnel].filter(Boolean));
+  requestAnimationFrame(fitSegments);
+  document.fonts?.ready.then(fitSegments);
 
   // ---------- flow lines ----------
   const paths = LINKS.map((l) => {
@@ -203,7 +245,16 @@ export function createParties() {
     return { ...l, p };
   });
 
+  function fitSegments() {
+    for (const seg of root.querySelectorAll('.vseg')) {
+      const label = seg.firstElementChild;
+      seg.classList.remove('is-tight');
+      seg.classList.toggle('is-tight', label.offsetWidth > seg.clientWidth);
+    }
+  }
+
   function layout() {
+    fitSegments();
     const base = funnel.getBoundingClientRect();
     if (getComputedStyle(svg).display === 'none') return;
     for (const l of paths) {

@@ -281,16 +281,21 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
   STEPS.forEach((s, si) => globeBefore.push(s.globe ? si : si ? globeBefore[si - 1] : 0));
 
   // ---------- finding a company on the globe ----------
-  // Point at a company's name and the globe swings to where it is, marks the spot, and
-  // goes back to the story when you move on.
-  const P = { k: 0, target: 0, q: new THREE.Quaternion(), dist: 3.3, id: null, holdUntil: 0, timer: 0, hover: 0 };
+  // Point at a company's name on a map step and the globe turns to where it is, with a
+  // dot and its name. It goes back to the story when you move away or scroll on.
+  const P = { k: 0, target: 0, q: new THREE.Quaternion(), dist: 3.3, id: null, holdUntil: 0, timer: 0, hover: 0, chip: null, y0: 0, k0: 0 };
   function findCompany(id, hold = 0) {
     const seg = S.seg;
-    const place = seg.step && placeFor(id, seg.step.id);
+    // only where the map is already on show: an object scene is never swapped out for it
+    if (!seg.step || seg.view !== 'globe') return;
+    const place = placeFor(id, seg.step.id);
     if (!place) return;
     clearTimeout(P.timer);
     P.id = id;
     P.target = 1;
+    // where the page was when this started: scrolling on from here ends it
+    P.y0 = window.scrollY;
+    P.k0 = S.k;
     Globe.quatFor(place.lat, place.lon, P.q);
     // come in closer where the neighbours are close together
     P.dist = { TW: 1.3, NL: 2.0, BE: 2.0, AT: 2.1, DE: 2.2, KR: 2.1, JP: 2.5, GB: 2.6 }[place.cc] || 3.3;
@@ -302,30 +307,45 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     clearTimeout(P.timer);
     P.timer = setTimeout(() => (P.target = 0), Math.max(delay, P.holdUntil - performance.now()));
   }
-  const chipIn = (e) => {
-    const c = e.target.closest?.('.chip');
-    return c && dom.journey.contains(c) && !c.contains(e.relatedTarget) ? c : null;
+  /** Drop it now: the reader has scrolled on, and the story takes the stage back. */
+  function dropNow() {
+    clearTimeout(P.timer);
+    clearTimeout(P.hover);
+    P.target = 0;
+    P.holdUntil = 0;
+    P.chip = null;
+    // the dot and name go at once; the globe eases back on its own
+    globe.setPing(null);
+    P.id = null;
+  }
+  const journeyChip = (node) => {
+    const c = node?.closest?.('.chip');
+    return c && dom.journey.contains(c) ? c : null;
   };
-  dom.journey.addEventListener('mouseover', (e) => {
-    const c = chipIn(e);
-    if (!c) return;
+  // Only a real movement of the pointer counts. A name that slides under a resting
+  // pointer while the page scrolls must not send the globe anywhere.
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    const c = journeyChip(e.target);
+    if (c === P.chip) return;
+    P.chip = c;
     clearTimeout(P.hover);
-    P.hover = setTimeout(() => findCompany(c.dataset.id), 130);
-  });
-  dom.journey.addEventListener('mouseout', (e) => {
-    if (!chipIn(e)) return;
-    clearTimeout(P.hover);
-    letGo();
+    if (!c) return letGo();
+    const y = window.scrollY;
+    P.hover = setTimeout(() => {
+      if (P.chip === c && Math.abs(window.scrollY - y) < 4) findCompany(c.dataset.id);
+    }, 170);
   });
   dom.journey.addEventListener('focusin', (e) => {
-    const c = chipIn(e);
-    if (c) findCompany(c.dataset.id);
+    // keyboard focus only; a mouse click is handled below
+    const c = journeyChip(e.target);
+    if (c && c.matches(':focus-visible')) findCompany(c.dataset.id);
   });
   dom.journey.addEventListener('focusout', (e) => {
-    if (chipIn(e)) letGo();
+    if (journeyChip(e.target)) letGo();
   });
   dom.journey.addEventListener('click', (e) => {
-    const c = e.target.closest?.('.chip');
+    const c = journeyChip(e.target);
     if (!c) return;
     findCompany(c.dataset.id, 4500);
     letGo(4500);
@@ -369,8 +389,10 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     let objOp = seg.view === 'object' ? op * explorer.state.fade : 0;
     let globeOp = seg.view === 'globe' ? op : 0;
 
-    // a company being looked for brings the globe forward, whatever was showing
-    P.k = damp(P.k, P.target, P.target ? 5.5 : 4, dt);
+    // a company being looked for brings the globe forward, whatever was showing;
+    // scrolling on, or reaching another step, hands the stage straight back
+    if (P.target && (Math.abs(y - P.y0) > 14 || P.k0 !== k)) dropNow();
+    P.k = damp(P.k, P.target, P.target ? 5.5 : 9, dt);
     if (!P.target && P.k < 0.004) {
       P.k = 0;
       if (P.id) {
@@ -381,10 +403,6 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     if (!seg.step) P.target = 0;
     if (seg.step?.mode === 'machine') objOp *= fab.dipAt(u);
     const peek = seg.step ? easeInOutCubic(P.k) : 0;
-    if (peek > 0 && seg.view === 'object') {
-      globeOp = peek;
-      objOp *= 1 - peek;
-    }
     const showGlobe = globeOp > 0.004;
     S.objOp = objOp;
     S.globeOp = globeOp;

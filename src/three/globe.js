@@ -356,23 +356,18 @@ export class Globe {
       this.places[id] = { ...p, id, at, group: g, pulse, pulseMat, label, on: false, active: false, screen: { x: 0, y: 0, facing: false } };
     }
 
-    // the "here it is" marker, for a company the reader asks to find
+    // a plain dot and a name, for a company the reader points at
     {
       const g = new THREE.Group();
-      const dot = new THREE.Mesh(new THREE.CircleGeometry(0.014, 28), new THREE.MeshBasicMaterial({ color: THEME.day.marker, transparent: true }));
+      const dot = new THREE.Mesh(new THREE.CircleGeometry(0.014, 28), new THREE.MeshBasicMaterial({ color: THEME.day.marker }));
       const rim = new THREE.Mesh(new THREE.RingGeometry(0.014, 0.019, 28), this.ringMat);
-      const waves = [0, 1].map(() => {
-        const m = new THREE.Mesh(pulseGeo, new THREE.MeshBasicMaterial({ color: THEME.day.ring, transparent: true, opacity: 0, depthWrite: false }));
-        g.add(m);
-        return m;
-      });
       g.add(dot, rim);
       g.visible = false;
       g.renderOrder = 6;
       this.earth.add(g);
       const label = el('div', { class: 'place ping' }, [el('b'), el('span')]);
       labelsEl.append(label);
-      this.ping = { group: g, dot, waves, label, at: new V3(0, 0, 1), on: false, shown: false, since: 0 };
+      this.ping = { group: g, dot, label, at: new V3(0, 0, 1), on: false, shown: false };
     }
 
     // turning and zooming by hand
@@ -532,7 +527,6 @@ export class Globe {
       if (s.fillMat) mix('hot', s.fillMat.color);
     }
     mix('marker', this.ping.dot.material.color);
-    for (const w of this.ping.waves) mix('ring', w.material.color);
     for (const a of Object.values(this.arcs)) {
       mix(a.kind === 'data' ? 'data' : 'arc', a.mat.uniforms.uColor.value);
       mix('pulse', a.mat.uniforms.uPulse.value);
@@ -587,7 +581,7 @@ export class Globe {
     return this.userQ.angleTo(IDENTITY) > 0.002 || Math.abs(this.userZoom - 1) > 0.002;
   }
 
-  /** Show, or hide, the blinking marker for a place that is not part of the story's route. */
+  /** Show, or hide, a plain dot and name for a place that is not part of the story's route. */
   setPing(place) {
     const p = this.ping;
     if (!place) {
@@ -600,7 +594,6 @@ export class Globe {
     p.label.children[0].textContent = place.title;
     p.label.children[1].textContent = place.sub || '';
     p.on = true;
-    p.since = this.time;
   }
 
   render(time, dt) {
@@ -687,7 +680,7 @@ export class Globe {
         p.label.classList.toggle('is-on', show);
       }
     }
-    // the blinking marker
+    // the dot for a company the reader pointed at
     {
       const p = this.ping;
       p.group.visible = p.on;
@@ -695,14 +688,7 @@ export class Globe {
       const facing = wpos.clone().normalize().dot(this.camera.position.clone().sub(wpos).normalize()) > 0.1;
       const show = p.on && facing;
       if (p.on) {
-        const age = time - p.since;
-        p.group.scale.setScalar(markerScale * 1.5);
-        p.dot.material.opacity = 0.55 + 0.45 * Math.cos(age * 7); // blinks
-        p.waves.forEach((w, i) => {
-          const f = (age * 1.1 + i * 0.5) % 1;
-          w.scale.setScalar(1 + f * 3.4);
-          w.material.opacity = (1 - f) * 0.85;
-        });
+        p.group.scale.setScalar(markerScale * 1.4);
         wpos.project(this.camera);
         const x = (wpos.x * 0.5 + 0.5) * this.w;
         const y = (-wpos.y * 0.5 + 0.5) * this.h;
