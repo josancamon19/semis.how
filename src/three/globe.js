@@ -488,11 +488,13 @@ export class Globe {
     else this.camera.clearViewOffset();
   }
   resize() {
-    const w = (this.w = window.innerWidth);
-    const h = (this.h = window.innerHeight);
+    // the whole window on a wide screen, a band across the top of a narrow one
+    const cv = this.renderer.domElement;
+    const w = (this.w = cv.clientWidth || window.innerWidth);
+    const h = (this.h = cv.clientHeight || window.innerHeight);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    this.fit = w > 860 ? Math.max(1, 0.928 / ((0.58 * w) / h)) : Math.max(1, 0.76 / (w / h));
+    this.fit = Math.max(1, 0.928 / (((window.innerWidth > 860 ? 0.58 : 1) * w) / h));
     this.applyViewOffset();
     this.camera.updateProjectionMatrix();
     this.dotMat.uniforms.uSize.value = h * this.renderer.getPixelRatio() * 0.0122;
@@ -553,7 +555,10 @@ export class Globe {
       p._text = text;
       p.label.children[0].textContent = text.name ?? p.name;
       p.label.children[1].textContent = text.note ?? p.note ?? '';
-      if (text.dir) p.label.dataset.dir = text.dir;
+      if (text.dir) {
+        p.dir = text.dir;
+        p.label.dataset.dir = text.dir;
+      }
     }
   }
 
@@ -677,6 +682,9 @@ export class Globe {
       if (show) {
         p.label.style.setProperty('--x', `${p.screen.x.toFixed(1)}px`);
         p.label.style.setProperty('--y', `${p.screen.y.toFixed(1)}px`);
+        // in the narrow band a label sits on whichever side of its dot has room for it
+        const dir = this.w <= 860 ? (p.screen.x > this.w * 0.5 ? 'w' : 'e') : p.dir;
+        if (dir && p.label.dataset.dir !== dir) p.label.dataset.dir = dir;
       }
       if (p._shown !== show) {
         p._shown = show;
@@ -697,7 +705,7 @@ export class Globe {
         const y = (-wpos.y * 0.5 + 0.5) * this.h;
         p.label.style.setProperty('--x', `${x.toFixed(1)}px`);
         p.label.style.setProperty('--y', `${y.toFixed(1)}px`);
-        p.label.dataset.dir = x > this.w * 0.78 ? 'w' : 'e';
+        p.label.dataset.dir = x > this.w * (this.w <= 860 ? 0.5 : 0.78) ? 'w' : 'e';
       }
       if (p.shown !== show) {
         p.shown = show;

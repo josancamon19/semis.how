@@ -597,8 +597,6 @@ export function createScanner() {
     const k = easeInOutCubic(span(u, KEYS[i][0], KEYS[i + 1][0]));
     for (const key of ['ty', 'tz', 'yaw', 'pitch', 'dist']) out[key] = lerp(a[key], b[key], k);
     out.tx = narrow ? lerp(a.nx, b.nx, k) : lerp(a.tx, b.tx, k);
-    // on a narrow screen the text sits over the lower half, so the picture rides higher
-    if (narrow) out.ty -= out.dist * 0.055;
     out.fov = 20;
     return out;
   }

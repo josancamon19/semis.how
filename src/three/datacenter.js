@@ -481,7 +481,7 @@ export function createDatacenter() {
       const shift = lerp(a.side, b.side, k) * out.dist;
       out.tx -= Math.cos(out.yaw) * shift;
       out.tz += Math.sin(out.yaw) * shift;
-    } else if (inAisle) out.ty -= 0.9; // the text covers the lower half of a narrow screen
+    }
     out.fov = lerp(a.fov || 20, b.fov || 20, k);
     return out;
   }

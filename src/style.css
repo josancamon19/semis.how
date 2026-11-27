@@ -85,10 +85,17 @@ a {
   background: var(--room);
 }
 
-.layer {
+/* Both canvases live in here. On a wide screen it is the whole window, behind the text.
+   On a narrow one it is a band across the top, and the text scrolls beneath it. */
+#stage {
   position: fixed;
   inset: 0;
   z-index: 1;
+  pointer-events: none;
+}
+.layer {
+  position: absolute;
+  inset: 0;
   will-change: opacity, transform;
 }
 .layer canvas {
@@ -976,21 +983,103 @@ body.in-journey #rail {
   :root {
     --col-left: 1rem;
     --col-width: auto;
+    /* how much of the screen the picture gets, and the height of the bar that names the step */
+    --band: 46vh;
+    --bar: 2.6rem;
+  }
+  @supports (height: 1svh) {
+    :root {
+      --band: 46svh;
+    }
+  }
+
+  /* ----- the picture has a band of its own; the words scroll beneath it ----- */
+  #stage {
+    inset: 0 0 auto 0;
+    height: var(--band);
+    z-index: 4;
+    overflow: hidden;
+    background: var(--bg, var(--room));
+    border-bottom: 1px solid var(--line);
+    /* it slides away with the last step when the page below arrives */
+    transform: translateY(var(--lift, 0px));
+  }
+  body.is-static #stage {
+    display: none;
   }
   .col {
-    margin-right: 1rem;
+    width: auto;
+    margin: 0;
   }
-  .hero .col,
-  .step .col {
-    justify-content: flex-end;
-    padding: 4rem 0 1.2rem;
+  .hero {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding-top: var(--band);
   }
-  .hero .col > *,
-  .step .col > * {
-    background: color-mix(in srgb, var(--halo) 90%, transparent);
-    backdrop-filter: blur(6px);
-    padding: 1rem 1rem 1.1rem;
-    border-radius: 3px;
+  /* the slider that takes the GPU apart sits just under the picture */
+  .tools {
+    order: -1;
+    position: static;
+    transform: none;
+    margin: 0.9rem auto 0;
+  }
+  body.is-static .hero {
+    padding-top: 3.5rem;
+  }
+  .hero .col {
+    position: static;
+    display: block;
+    min-height: 0;
+    padding: 1rem 1rem 2.5rem;
+  }
+  /* A step's card dissolves into the step, so its two parts can each stay pinned for as
+     long as the step lasts: the label as a bar under the picture, the text below it. */
+  .step .col,
+  .step .card {
+    display: contents;
+  }
+  .step .card > .num {
+    position: sticky;
+    top: var(--band);
+    z-index: 3;
+    height: var(--bar);
+    margin: 0;
+    padding: 0 1rem;
+    align-items: center;
+    white-space: nowrap;
+    overflow: hidden;
+    background: var(--bg, var(--halo));
+    /* the line of text passing under the bar fades out instead of being cut in half */
+    box-shadow: 0 0.45rem 0.45rem var(--bg, var(--halo));
+  }
+  .step .num b {
+    font-size: 1.5rem;
+  }
+  /* Text that fits under the bar stays there. Longer text scrolls up beneath the picture
+     until its last line is on screen, then stays, so what the step is saying now (always
+     near the end) is in view for as long as the picture is moving. --h is its height. */
+  .step .card > .rest {
+    position: sticky;
+    top: min(calc(var(--band) + var(--bar)), calc(100vh - var(--h, 0px) - 0.9rem));
+    top: min(calc(var(--band) + var(--bar)), calc(100svh - var(--h, 0px) - 0.9rem));
+    margin: 0;
+    padding: 0.45rem 1rem 0;
+  }
+  .readout {
+    font-size: 1.6rem;
+    min-height: 4.9rem;
+  }
+  .readout small {
+    font-size: 0.9rem;
+  }
+  .talk {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .talk .ask,
+  .talk .say {
+    font-size: 1.55rem;
   }
   h1 {
     font-size: clamp(2.9rem, 13vw, 4rem);
@@ -1006,11 +1095,6 @@ body.in-journey #rail {
   .detail h2,
   .step h2 {
     font-size: 2.4rem;
-  }
-  .tools {
-    left: 50%;
-    bottom: auto;
-    top: 3.4rem;
   }
   .scale {
     display: none;
@@ -1032,9 +1116,6 @@ body.in-journey #rail {
     gap: 0.8rem;
     font-size: 0.84rem;
     white-space: nowrap;
-  }
-  .tools {
-    top: 3rem;
   }
   .apart {
     font-size: 0.86rem;
@@ -1451,6 +1532,10 @@ body.in-journey #rail {
     border-top: 0;
     margin-top: 0;
   }
+  /* one column: in the order material moves (set in parties.js), money notes last */
+  .funnel > .stage {
+    order: var(--flow, 0);
+  }
   .money {
     order: 99;
     padding: 0.4rem 0;
@@ -1664,6 +1749,19 @@ body.in-journey #rail {
   }
 }
 
+/* wording for a finger where there is no mouse to point with */
+.for-touch {
+  display: none;
+}
+@media (hover: none) {
+  .for-mouse {
+    display: none;
+  }
+  .for-touch {
+    display: inline;
+  }
+}
+
 /* ---------- the same words without the pictures ---------- */
 /* Written into the page when the site is built, for search engines and for any browser
    that cannot draw the 3D scenes. The scripts remove it once the scenes are up. */
@@ -1732,51 +1830,63 @@ body.is-static .hero .col {
 /* ---------- one rhythm for everything stacked in a text column ---------- */
 /* Every gap in a step card, or in the part panel, is set here and nowhere else. */
 
-.card > *,
+.rest > *,
 .detail > * {
   margin-top: 0;
   margin-bottom: 0;
 }
-.card > * + *,
+.rest > * + *,
 .detail > * + * {
   margin-top: 0.8rem;
 }
-.card > .num + *,
-.card > .cowos + h2 {
+.card > *,
+.card > .num {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.card > .rest,
+.rest > .cowos + h2 {
   margin-top: 0.75rem;
 }
-.card > h2 + *,
+.rest > h2 + *,
 .detail > h2 + * {
   margin-top: 1rem;
 }
 .detail > .crumbs + h2 {
   margin-top: 1.1rem;
 }
-.card > .facts,
+.rest > .facts,
 .detail > .facts,
-.card > .purity,
-.card > .compare,
-.card > .readout,
-.card > .analogy,
-.card > .talk,
-.card > details,
-.card > .switch,
+.rest > .purity,
+.rest > .compare,
+.rest > .live,
+.rest > .analogy,
+.rest > details,
 .detail > .switch {
   margin-top: 1.2rem;
 }
-.card > .who-label,
+/* the part of a card that changes as you scroll: what the step is saying right now,
+   and the switch or the reply that goes with it */
+.live > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.live > * + * {
+  margin-top: 0.9rem;
+}
+.rest > .who-label,
 .detail > .who-label {
   margin-top: 1.25rem;
 }
-.card > .who,
+.rest > .who,
 .detail > .who {
   margin-top: 0.5rem;
 }
-.card > .who-total,
+.rest > .who-total,
 .detail > .who-total {
   margin-top: 0.55rem;
 }
-.card > .src,
+.rest > .src,
 .detail > .src {
   margin-top: 0.7rem;
 }

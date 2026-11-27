@@ -157,6 +157,17 @@ export function createParties() {
     funnel.append(card);
   }
 
+  // Where the stages stack in a single column, they go in the order material moves:
+  // everything a stage is fed by comes before it.
+  const flow = [];
+  const visit = (id) => {
+    if (flow.includes(id)) return;
+    for (const l of LINKS) if (l.to === id) visit(l.from);
+    flow.push(id);
+  };
+  for (const s of [...STAGES].reverse()) visit(s.id);
+  flow.forEach((id, i) => cards[id].style.setProperty('--flow', i));
+
   for (const m of MONEY) {
     funnel.append(
       el('aside', { class: 'money', style: `grid-column:${m.col};grid-row:${m.row}` }, [

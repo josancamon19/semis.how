@@ -319,7 +319,7 @@ export function createPattern() {
   LV.forEach((lv, i) => {
     lv.mesh = new THREE.Mesh(
       planeGeo,
-      new THREE.MeshStandardMaterial({ map: canvasTexture(lv.canvas), roughness: 0.55, transparent: true, depthWrite: false, clippingPlanes: i ? WINDOW : null })
+      new THREE.MeshStandardMaterial({ map: canvasTexture(lv.canvas), roughness: 0.55, transparent: true, depthWrite: false, clippingPlanes: WINDOW })
     );
     lv.mesh.position.y = TOP + 0.02 * (i + 1);
     lv.mesh.renderOrder = 10 + i;
@@ -593,8 +593,9 @@ export function createPattern() {
     stack: { tx: 0, ty: 5.2, tz: 0, yaw: 0.6, pitch: 0.34, dist: 86, side: 0.03 },
     build: { tx: 0, ty: 3.2, tz: 0, yaw: 0.74, pitch: 0.4, dist: 76, side: 0.03 },
     done: { tx: 0, ty: 2.4, tz: 0, yaw: 0.86, pitch: 0.42, dist: 72, side: 0.03 },
-    toi: { tx: TOI.x, ty: 2.25, tz: TOI.z, yaw: 0.86, pitch: 0.34, dist: 31, side: 0 },
-    toiEnd: { tx: TOI.x, ty: 2.25, tz: TOI.z, yaw: 0.52, pitch: 0.34, dist: 31, side: 0 },
+    // (`near`: how close to stand where the picture has a narrow screen to itself)
+    toi: { tx: TOI.x, ty: 2.25, tz: TOI.z, yaw: 0.86, pitch: 0.34, dist: 31, near: 23, side: 0 },
+    toiEnd: { tx: TOI.x, ty: 2.25, tz: TOI.z, yaw: 0.52, pitch: 0.34, dist: 31, near: 23, side: 0 },
   };
   const KEYS = {
     pattern: [
@@ -626,7 +627,7 @@ export function createPattern() {
       const shift = lerp(a.side, b.side, k) * out.dist;
       out.tx -= Math.cos(out.yaw) * shift;
       out.tz += Math.sin(out.yaw) * shift;
-    }
+    } else out.dist = lerp(a.near ?? a.dist, b.near ?? b.dist, k);
     out.fov = 20;
     return out;
   }

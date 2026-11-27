@@ -145,13 +145,15 @@ export class ObjStage {
   }
 
   resize() {
-    const w = (this.w = window.innerWidth);
-    const h = (this.h = window.innerHeight);
+    // The canvas is the whole window on a wide screen, and a band across the top of a
+    // narrow one (see #stage in the stylesheet): its own size is the size to draw at.
+    const w = (this.w = this.canvas.clientWidth || window.innerWidth);
+    const h = (this.h = this.canvas.clientHeight || window.innerHeight);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    // The picture gets the right-hand 58% of a wide window, or the whole of a narrow one.
+    // The picture gets the right-hand 58% of a wide window, or all of the band.
     // Pull the camera back when that space is narrower than the layout was drawn for.
-    this.fit = w > 860 ? Math.max(1, 0.928 / ((0.58 * w) / h)) : Math.max(1, 0.76 / (w / h));
+    this.fit = Math.max(1, 0.928 / (((window.innerWidth > 860 ? 0.58 : 1) * w) / h));
     this.applyViewOffset();
     this.camera.updateProjectionMatrix();
   }

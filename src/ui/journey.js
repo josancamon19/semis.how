@@ -48,19 +48,12 @@ function purityLadder(rows, note) {
 
 function buildStep(s, i) {
   const no = String(i + 1).padStart(2, '0');
-  const card = el('div', { class: 'card' }, [
-    el('p', { class: 'num' }, [el('b', { text: no }), el('span', { text: s.place })]),
-    s.cowos
-      ? el('p', {
-          class: 'cowos',
-          'aria-hidden': 'true',
-          html: '<span data-k="C">C</span><i>o</i><span data-k="W">W</span><i>o</i><span data-k="S">S</span>',
-        })
-      : null,
-    el('h2', { text: s.title }),
-    ...s.body.map((t) => el('p', { text: t })),
-    s.toggle ? el('label', { class: 'switch' }, [el('input', { type: 'checkbox', checked: true, dataset: { gate: '1' } }), 'Voltage on the gate']) : null,
+  // What changes as the step is scrolled: the line that says what the picture is showing,
+  // the switch on the transistor, the reply being written. Kept together so that a
+  // narrow screen can pin them under the picture.
+  const live = [
     s.readout ? el('p', { class: 'readout', dataset: { readout: s.readout }, 'aria-live': 'off' }) : null,
+    s.toggle ? el('label', { class: 'switch' }, [el('input', { type: 'checkbox', checked: true, dataset: { gate: '1' } }), 'Voltage on the gate']) : null,
     s.talk
       ? el('div', { class: 'talk' }, [
           el('p', { class: 'ask' }, [el('span', { text: s.talk.askLabel }), s.talk.ask]),
@@ -71,6 +64,20 @@ function buildStep(s, i) {
           el('p', { class: 'count' }),
         ])
       : null,
+  ].filter(Boolean);
+  // The label is kept apart from the rest so that a narrow screen can pin the two
+  // separately: the label as a bar under the picture, the rest beneath it.
+  const rest = el('div', { class: 'rest' }, [
+    s.cowos
+      ? el('p', {
+          class: 'cowos',
+          'aria-hidden': 'true',
+          html: '<span data-k="C">C</span><i>o</i><span data-k="W">W</span><i>o</i><span data-k="S">S</span>',
+        })
+      : null,
+    el('h2', { text: s.title }),
+    ...s.body.map((t) => el('p', { text: t })),
+    live.length ? el('div', { class: 'live' }, live) : null,
     ...(s.purity ? purityLadder(s.purity, s.purityNote) : []),
     s.compare
       ? el('table', { class: 'compare' }, [
@@ -104,6 +111,7 @@ function buildStep(s, i) {
     ...whoList(s.who, s.whoLabel),
     ...whoList(s.who2, s.who2Label),
   ]);
+  const card = el('div', { class: 'card' }, [el('p', { class: 'num' }, [el('b', { text: no }), el('span', { text: s.place })]), rest]);
   return el('article', { class: 'step', id: `step-${s.id}`, style: `--len:${s.len}` }, el('div', { class: 'col' }, card));
 }
 
@@ -183,6 +191,15 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     { key: 'x', view: 'none', ambient: STEPS[STEPS.length - 1].ambient, after: true },
   ];
 
+  const L = { narrow: false, sw: -50 };
+  const rootStyle = document.documentElement.style;
+  const setTextHeight = (rest) => rest.closest('.step').style.setProperty('--h', `${rest.offsetHeight}px`);
+  // the text changes height as it is scrolled (the line that says what the picture shows)
+  if (typeof ResizeObserver !== 'undefined') {
+    const watch = new ResizeObserver((entries) => entries.forEach((e) => setTextHeight(e.target)));
+    for (const node of stepEls) watch.observe(node.querySelector('.rest'));
+  }
+
   function measure() {
     const sy = window.scrollY;
     const jt = dom.journey.getBoundingClientRect().top + sy;
@@ -196,9 +213,17 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     const last = segs[segs.length - 2];
     segs[segs.length - 1].top = last.bottom;
     segs[segs.length - 1].bottom = last.bottom + window.innerHeight;
+    // how tall each step's text is: a narrow screen pins it by its last line (see .rest)
+    for (const node of stepEls) setTextHeight(node.querySelector('.rest'));
     const wide = window.innerWidth > 860;
-    stage.setShift(wide ? 0.14 : 0, wide ? 0 : -0.15);
-    globe.setShift(wide ? 0.14 : 0, wide ? 0 : -0.15);
+    // beside the text on a wide screen; in its own band, centred, on a narrow one
+    stage.setShift(wide ? 0.14 : 0, 0);
+    globe.setShift(wide ? 0.14 : 0, 0);
+    L.narrow = !wide;
+    // A step takes the stage when its top edge has come this far up the window, in
+    // percent of the window's height: halfway where the text is pinned beside the
+    // picture, sooner where the text scrolls in under it.
+    L.sw = wide ? -50 : -82;
   }
 
   function locate(yc) {
@@ -361,7 +386,8 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     const y = window.scrollY;
     S.y = reduced ? y : damp(S.y, y, 11, dt);
     if (Math.abs(S.y - y) < 0.4) S.y = y;
-    const { k, t } = locate(S.y + vh / 2);
+    const sw = L.sw;
+    const { k, t } = locate(S.y - (sw / 100) * vh);
     const seg = segs[k];
     const prev = segs[k - 1];
     const next = segs[k + 1];
@@ -375,12 +401,12 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     const into = ((S.y - seg.top) / vh) * 100;
     const len = ((seg.bottom - seg.top) / vh) * 100;
     const pinned = Math.max(1, len - 100);
-    const u = clamp((into + 30) / (pinned + 60));
+    const u = clamp((into - sw - 20) / (pinned + 60));
     S.u = u;
 
     // ----- which canvas, how visible -----
-    const fin = !prev || prev.key === seg.key ? 1 : smoothstep(-47, -31, into);
-    const fout = !next || next.key === seg.key ? 1 : 1 - smoothstep(pinned + 31, pinned + 47, into);
+    const fin = !prev || prev.key === seg.key ? 1 : smoothstep(sw + 3, sw + 19, into);
+    const fout = !next || next.key === seg.key ? 1 : 1 - smoothstep(pinned + 81 + sw, pinned + 97 + sw, into);
     const op = fin * fout;
     let objOp = seg.view === 'object' ? op * explorer.state.fade : 0;
     // the picture dips out for a moment as the camera goes through the data center's roof
@@ -435,11 +461,18 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
 
     // ----- the light -----
     let W = ambOf(seg, u);
-    if (into < -38 && prev) W = mixW(ambOf(prev, 1), W, 0.5 + 0.5 * smoothstep(-50, -38, into));
-    else if (into > pinned + 38 && next) W = mixW(W, ambOf(next, 0), 0.5 * smoothstep(pinned + 38, pinned + 50, into));
+    if (into < sw + 12 && prev) W = mixW(ambOf(prev, 1), W, 0.5 + 0.5 * smoothstep(sw, sw + 12, into));
+    else if (into > pinned + 88 + sw && next) W = mixW(W, ambOf(next, 0), 0.5 * smoothstep(pinned + 88 + sw, pinned + 100 + sw, into));
     const rgb = [0, 1, 2].map((c) => Math.round(AMB_RGB.day[c] * W.day + AMB_RGB.yellow[c] * W.yellow + AMB_RGB.dark[c] * W.dark));
-    put('bg', rgb.join(','), (v) => (dom.backdrop.style.background = `rgb(${v})`));
-    const overPaper = dom.parties.getBoundingClientRect().top < 56;
+    put('bg', rgb.join(','), (v) => {
+      dom.backdrop.style.background = `rgb(${v})`;
+      // the same colour for the picture's band and the pinned bars on a narrow screen
+      rootStyle.setProperty('--bg', `rgb(${v})`);
+    });
+    const partiesTop = dom.parties.getBoundingClientRect().top;
+    const overPaper = partiesTop < 56;
+    // on a narrow screen the picture's band slides away as the page below the journey arrives
+    put('lift', L.narrow ? Math.round(Math.min(0, partiesTop - stage.h)) : 0, (v) => rootStyle.setProperty('--lift', `${v}px`));
     const name = overPaper ? 'day' : W.dark > 0.5 ? 'dark' : W.yellow > 0.5 ? 'yellow' : 'day';
     put('amb', name, (v) => (document.body.dataset.ambient = v));
     put('paper', overPaper, (v) => document.body.classList.toggle('over-paper', v));
@@ -621,7 +654,9 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     const si = STEPS.findIndex((s) => s.id === id);
     if (si < 0) return;
     const s = segs[si + 1];
-    window.scrollTo({ top: s.top - window.innerHeight * 0.04, behavior: reduced ? 'auto' : 'smooth' });
+    // on a narrow screen the step's first line lands just under the picture
+    const lead = L.narrow ? stage.h + 6 : window.innerHeight * 0.04;
+    window.scrollTo({ top: s.top - lead, behavior: reduced ? 'auto' : 'smooth' });
   }
 
   document.addEventListener('click', (e) => {
