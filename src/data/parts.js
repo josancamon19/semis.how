@@ -41,7 +41,7 @@ export const PARTS = {
     what: 'High-bandwidth memory, HBM. Holds the model while it runs.',
     body: [
       '288 GB sits in eight stacks right beside the dies. The trip between memory and math is where time and energy go, so the trip is kept short.',
-      'HBM is ordinary DRAM stacked vertically, which costs three to four times the wafer area per bit.',
+      'HBM is DRAM made for stacking, and takes about three times the wafer area per bit of ordinary memory.',
     ],
     facts: [
       ['Share of the build cost', 'about half', 'Epoch AI'],
@@ -66,7 +66,7 @@ export const PARTS = {
     label: 'Silicon base',
     sub: 'The W in CoWoS',
     title: 'The silicon base',
-    what: 'A slab of silicon wiring. Dies and memory sit on it side by side and talk through it.',
+    what: 'A layer of fine wiring with bridges of silicon set into it. Dies and memory sit on it side by side and talk through it.',
     body: [
       'TSMC mounts the GPU dies and the memory stacks on this base, then mounts the base on a board. Its name for the method is CoWoS: Chip-on-Wafer-on-Substrate.',
       'TSMC is lifting capacity from over 130,000 wafers a month toward 200,000, so this step is tight but easing.',
@@ -122,10 +122,10 @@ export const LEVELS = {
     crumb: 'A memory stack',
     scale: 'Scale: millimetres. Thickness is exaggerated.',
     title: 'Inside a memory stack',
-    what: 'Ordinary DRAM dies, stacked.',
+    what: 'DRAM dies made for stacking.',
     body: [
       'Each stack is a pile of thin memory dies on a base die, wired together by connections that run straight down through the silicon.',
-      'Stacking is why it is expensive: three to four times the wafer area per bit.',
+      'Stacking is why it is expensive. The holes drilled through each die make it larger and fewer survive, so a stack takes about three times the wafer area per bit.',
       'DRAM is also printed on wafers with EUV, but its pattern is one tiny storage cell repeated billions of times. Logic chips compute. Memory chips only store.',
     ],
     facts: [
@@ -191,7 +191,7 @@ export const BLOCKS = {
     title: 'NVLink',
     what: 'The link to other GPUs.',
     body: ['Training ties thousands of chips into one job for weeks, so the links at the edge matter as much as the math in the middle.'],
-    facts: [['To the NVLink switch', '1,800 GB/s', 'Nvidia']],
+    facts: [['To the NVLink switch', '900 GB/s each way', 'Nvidia']],
   },
   c2c: {
     title: 'NVLink-C2C',

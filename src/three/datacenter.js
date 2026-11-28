@@ -490,10 +490,10 @@ export function createDatacenter() {
   const TAGS = [
     { id: 'halls', text: 'Eight buildings, four data halls each', at: W(BUILDINGS[3][0], 2.2, BUILDINGS[3][1] - 17), dir: 'n', from: 0.03, to: T.near },
     { id: 'sub', text: 'Substation: power from the Texas grid', at: W(SUB.x - 3.5, 3.4, SUB.z - 12), dir: 'n', from: 0.05, to: T.near },
-    { id: 'power', text: 'Gas turbines, as backup', at: W(PLANT.x, 3.6, PLANT.z - 15.3), dir: 'n', from: 0.07, to: T.near },
-    { id: 'hub', text: 'Utility block and backup generators', at: W(OB[0], HUB.h + 0.5, OB[1]), dir: 'n', from: 0.3, to: T.lift + 0.02 },
+    { id: 'power', text: 'Gas turbines: power before the grid came, backup since', at: W(PLANT.x, 3.6, PLANT.z - 15.3), dir: 'n', from: 0.07, to: T.near },
+    { id: 'hub', text: 'Utility block', at: W(OB[0], HUB.h + 0.5, OB[1]), dir: 'n', from: 0.3, to: T.lift + 0.02 },
     { id: 'chillers', text: 'Chillers', at: W(OH.x + HALL.w / 2 + 3.6, 0.6, OH.z + 2), dir: 'e', from: 0.3, to: T.dive },
-    { id: 'rows', text: 'About 500 racks to a hall', at: W(OH.x - 1, 0.6, OH.z - 2), dir: 'n', from: T.lift + 0.08, to: T.dive + 0.02 },
+    { id: 'rows', text: 'About 170 GPU racks to a hall', at: W(OH.x - 1, 0.6, OH.z - 2), dir: 'n', from: T.lift + 0.08, to: T.dive + 0.02 },
     { id: 'rack', text: 'One rack: 72 GPUs', at: v(AISLE / 2, 3.4, -1.1), dir: 'e', from: T.lit + 0.06, to: 1.01 },
     { id: 'person', text: 'A person, for scale', at: v(0.95, 3.5, -7), dir: 'n', from: T.lit + 0.1, to: 1.01 },
   ];

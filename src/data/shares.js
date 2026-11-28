@@ -339,7 +339,7 @@ export const SHARES = {
         "kind": "reported",
         "source": "Epoch AI",
         "sourceUrl": "https://epoch.ai/graphs/ai-chip-market-share-by-designer",
-        "note": "TPUs, used mostly in Google’s own data centers."
+        "note": "TPUs, first used in Google’s own data centers and now bought by other AI companies too."
       },
       "amazon": {
         "url": "https://aws.amazon.com/ai/machine-learning/trainium/",

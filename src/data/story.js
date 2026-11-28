@@ -173,7 +173,7 @@ export const STEPS = [
     more: {
       label: 'Is anyone else close?',
       body: [
-        'Not yet. Canon sells a different idea, pressing the pattern into the wafer like a stamp, but it is aimed at memory and trails EUV on speed and accuracy.',
+        'Not yet. Canon sells a different idea, pressing the pattern into the wafer like a stamp, but the stamp wears out after about 50 wafers, and it trails EUV on speed and accuracy. Substrate, an American startup, has drawn lines this fine with X-rays, and is years from a factory.',
         'China cannot buy EUV machines, so it is building one. A prototype in a Shenzhen lab, reported by Reuters in December 2025, makes EUV light but has not made a working chip. The government’s target for that is 2028. People close to the project say 2030 is more likely.',
       ],
     },
@@ -210,20 +210,20 @@ export const STEPS = [
     title: 'Inside the printer',
     body: [
       'Most chips never meet this machine. The most advanced cannot do without it: processors at 5 nanometres and finer, and the newest memory. This GPU needs it for both.',
-      'Older light needs three or four passes to draw their finest lines, and each pass adds cost and errors. This light draws them in one.',
+      'Older light needs three or four passes to draw their finest lines, and each pass adds cost and errors. This light draws most of them in one.',
     ],
     // the two places where the whole chain is held up are marked, in order
     neck: { n: 1, text: 'One company builds about 70 a year, for the whole world, and every leading-edge chip waits its turn on them.' },
     readout: 'scanner',
     facts: [
       ['Needed per gigawatt of chips', 'about 3.5', 'Dylan Patel, Dwarkesh Podcast'],
-      ['One machine costs', '€170–200 million', 'heise'],
+      ['One machine costs', 'about $225 million', 'SemiAnalysis'],
     ],
     more: [
       {
         label: 'Can it be done without one?',
         body: [
-          'Up to a point. China’s SMIC makes 7-nanometre chips for Huawei on older machines, exposing each fine layer several times. Outside estimates put its yield under half, and at 5 nanometres the cost is put at several times that of EUV.',
+          'Up to a point. China’s SMIC makes 7-nanometre chips for Huawei on older machines, splitting each fine pattern into several steps. Outside estimates put its yield under half, and at 5 nanometres the cost is put at several times that of EUV.',
         ],
       },
       {
@@ -245,7 +245,7 @@ export const STEPS = [
     title: 'The pattern arrives as a file',
     body: [
       'Nvidia is fabless: it designs chips and owns no factory. The factory sets how many transistors fit. Designers decide how to spend them.',
-      'They build a tile of math units, a small fast scratchpad memory and a scheduler, then repeat that tile thousands of times and wire the tiles together.',
+      'They build a tile of math units, a small fast scratchpad memory and a scheduler, then repeat that tile 160 times and wire the tiles together.',
       'Nobody draws 208 billion transistors by hand. One step further back sit the firms that sell designers their software, and Arm, which licenses ready-made processor designs.',
     ],
     more: {
@@ -286,7 +286,7 @@ export const STEPS = [
     ],
     analogy: 'One copy of the pattern is a die: one printed page. A wafer holds many.',
     readout: 'print',
-    note: 'The room is yellow because blue and ultraviolet light would expose the wafer by accident.',
+    note: 'The room is yellow because blue and ultraviolet light once exposed wafers by accident. Today’s chemicals no longer react to room light. The yellow stayed.',
     len: 270,
     view: 'object',
     actor: 'fab',
@@ -340,8 +340,8 @@ export const STEPS = [
     title: 'Not every die works',
     body: [
       'Yield is the share of dies on a wafer that work. A single dust particle can kill a die, and a chip passes through a long chain of steps, so small losses compound.',
-      'Bigger dies catch more defects, which is why GPU-sized dies yield worse than phone chips. It is also why the largest chips use two maximum-size dies side by side instead of one giant one.',
-      'Every die is probed on the wafer before cutting, and only good dies go on to packaging.',
+      'Bigger dies catch more defects, which is why GPU-sized dies yield worse than phone chips. This GPU uses two dies side by side: one exposure cannot print anything larger, and two dies each catch fewer flaws than one giant one would.',
+      'Every die is probed on the wafer before cutting, and only good dies go on to packaging. Good need not mean perfect: a flaw inside one of a GPU’s 160 repeated tiles switches off that tile, not the die.',
     ],
     analogy: 'A die, once it is cut out and tested, is a chip: the page, trimmed.',
     readout: 'yield',
@@ -359,7 +359,7 @@ export const STEPS = [
     body: [
       'A GPU needs memory right beside it to hold the model while it runs. That is high-bandwidth memory, HBM, bought from SK hynix, Samsung or Micron.',
       'Memory is printed the same way as the GPU dies: on wafers, layer by layer, with the same machines. What differs is the pattern. It is one tiny cell repeated billions of times, a transistor beside a capacitor that holds a charge for a 1 and none for a 0. The memory makers print it in their own fabs.',
-      'HBM is ordinary DRAM stacked vertically, which costs three to four times the wafer area per bit.',
+      'HBM is DRAM made for stacking: each chip is drilled through with thousands of holes to wire the stack. It takes about three times the wafer area per bit of ordinary memory.',
     ],
     neck: { n: 2, text: 'Three companies make it, and what they can make through 2027 is already sold.' },
     facts: [['Memory’s share of what a B300 costs to build, estimated', 'over half', 'Estimated from Epoch AI’s cost breakdown']],
@@ -477,7 +477,7 @@ export const STEPS = [
     title: 'Boards, servers, racks',
     body: [
       'Taiwanese contract manufacturers such as Foxconn, Quanta, Wistron, Wiwynn and Inventec build the packaged chip into boards, servers and racks.',
-      'Nvidia sells the system and owns none of these factories. A finished rack holds 72 GPUs.',
+      'Nvidia designs the system and sells the boards, and owns none of these factories. A finished rack holds 72 GPUs.',
     ],
     facts: [['A rack of 72 B300s, estimated', '$4.0–4.3 million', 'BofA; Wolfe Research']],
     who: ['foxconn', 'wistron', 'quanta', 'wiwynn', 'inventec'],
@@ -500,10 +500,11 @@ export const STEPS = [
     facts: [
       ['One B300 costs to make, estimated', 'about $8,000', 'Estimated from Epoch AI’s cost breakdown'],
       ['Sells for, estimated', '$37,500–53,000', 'Reseller quotes'],
-      ['Rents for, per hour', '$10.83', 'Ornn index, 25 November 2026'],
-      ['Earns back its price in', '5–7 months', 'Price divided by hourly rent'],
+      ['Rents for, per hour, short term', '$10.83', 'Ornn index, 25 November 2026'],
+      ['On a five-year contract', 'about $4.50', 'SemiAnalysis'],
+      ['Earns back its price in', '5 to 16 months', 'Price divided by hourly rent'],
     ],
-    note: 'Cost and price are estimates: the cost from a published cost breakdown for Blackwell with the B300’s 288 GB of memory, the price from reseller quotes. Payback is price divided by rent, running non-stop, before power, the rest of the server and idle hours.',
+    note: 'Cost and price are estimates: the cost from a published cost breakdown for Blackwell with the B300’s 288 GB of memory, the price from reseller quotes. Payback is price divided by rent, running non-stop, before power, the rest of the server and idle hours: the short end at the short-term rate, the long end on a five-year contract.',
     src: 'Reuters; AFP; Atlantic Council; Nvidia',
     len: 190,
     view: 'globe',
@@ -541,7 +542,7 @@ export const STEPS = [
       ['Power the campus is built for', '1.2 gigawatts', 'Crusoe'],
       ['GPUs each building is designed for', 'up to 50,000', 'Crusoe'],
     ],
-    note: 'A simplified model of the Abilene campus, drawn from maps and published figures. The buildings stand where they really do. Where the chillers and generators sit is a guess.',
+    note: 'A simplified model of the Abilene campus, drawn from maps and published figures. The buildings stand where they really do. Where the chillers and the rest of the plant sit is a guess.',
     src: 'Crusoe; Oracle; ENR; Epoch AI; OpenStreetMap',
     len: 440,
     view: 'object',

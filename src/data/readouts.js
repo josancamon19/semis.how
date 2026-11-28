@@ -30,7 +30,7 @@ export const PATTERN_TEXT = {
   flat: ['The pattern is flat', 'Seen from above, this is all of it: strips and squares, the same few shapes over and over. Twenty transistors are in view.'],
   stack: ['One drawing per layer', 'Lift them apart and the pattern is a short stack of flat drawings, each printed from its own mask. A real chip has dozens.'],
   build: [null, 'Light only marks where. After each exposure the fab etches material away, or lays it down, wherever the drawing says. Then the next drawing goes on top.'],
-  built: ['Flat drawings, stacked into 3D', 'Transistors at the bottom, copper wiring above. A real chip carries on up through ten or more layers of wiring.'],
+  built: ['Flat drawings, stacked into 3D', 'Transistors at the bottom, copper wiring above. A chip like this one carries on up through as many as nineteen layers of wiring.'],
 };
 // What it says on the way in, by how wide the view still is (in nanometres).
 export const ZOOM_TEXT = [
@@ -48,7 +48,7 @@ export const SWITCH_TEXT = {
 // What the data center step says, from the air down into one aisle.
 export const SITE_TEXT = {
   site: ['Mostly not computers', 'The racks are in the eight buildings. Nearly everything else on the site is there to bring power in or take heat out.'],
-  hall: ['One building', 'Four data halls round a utility block. Each hall holds about 500 racks and draws up to 25 megawatts.'],
+  hall: ['One building', 'Four data halls round a utility block. Each hall draws up to 25 megawatts: about 170 racks of GPUs, with the network and cooling racks that serve them.'],
   rows: ['Take a roof off', 'Row after row of racks. Water runs to every chip in a closed loop, and the chillers outside cool it again.'],
   aisle: ['One aisle', 'Drawn with the lights off. Each cabinet is a rack like the one you just built: about a ton and a half, drawing up to 142 kilowatts.'],
 };
