@@ -158,18 +158,26 @@ export const STEPS = [
     place: 'Veldhoven, Netherlands',
     title: 'One Dutch company makes the printer',
     body: [
-      'Finer features need shorter-wavelength light. The shortest in production is extreme ultraviolet, EUV, and ASML is the only company that builds EUV machines in volume.',
-      'The mirrors come from Zeiss and the laser from Trumpf. The moat is a supplier network and decades of process know-how, more than any single patent.',
+      'Finer features need shorter-wavelength light. Most chips are printed with deep ultraviolet. The finest lines need extreme ultraviolet, EUV, and one company builds every EUV machine: ASML.',
+      'Nikon and Canon both tried EUV and gave up. The mirrors come from Zeiss and the laser from Trumpf: the moat is that supplier network and decades of know-how, more than any single patent.',
     ],
-    facts: [
-      ['A standard machine', '€170–200 million', 'heise'],
-      ['The newest High-NA type', 'about €350 million', 'heise'],
-      ['Needed per gigawatt of chips', 'about 3.5', 'Dylan Patel, Dwarkesh Podcast'],
-    ],
-    more: {
-      label: 'Who buys them',
-      body: ['TSMC, Intel, Samsung, SK hynix and Micron. Memory makers need EUV too, not only logic makers.'],
+    // deep UV here is the best of it: 193 nm light through water (ASML's and Nikon's immersion machines)
+    compare: {
+      cols: ['Deep UV', 'EUV'],
+      rows: [
+        ['Wavelength', '193 nm', '13.5 nm'],
+        ['Finest line in one pass', '38 nm', '13 nm'],
+        ['Who builds the machines', 'ASML, Nikon', 'ASML only'],
+      ],
     },
+    more: {
+      label: 'Is anyone else close?',
+      body: [
+        'Not yet. Canon sells a different idea, pressing the pattern into the wafer like a stamp, but it is aimed at memory and trails EUV on speed and accuracy.',
+        'China cannot buy EUV machines, so it is building one. A prototype in a Shenzhen lab, reported by Reuters in December 2025, makes EUV light but has not made a working chip. The government’s target for that is 2028. People close to the project say 2030 is more likely.',
+      ],
+    },
+    src: 'ASML; MIT Technology Review; Tom’s Hardware; Reuters; heise',
     who: ['asml', 'zeiss', 'trumpf'],
     whoLabel: 'The printer and its two key suppliers',
     len: 200,
@@ -200,14 +208,30 @@ export const STEPS = [
     id: 'scanner',
     place: 'One EUV machine',
     title: 'Inside the printer',
-    body: ['Every leading-edge chip waits on this machine, and one company makes it. Scroll to see what feeds it, then take the covers off and follow the light.'],
+    body: [
+      'Most chips never meet this machine. The most advanced cannot do without it: processors at 5 nanometres and finer, and the newest memory. This GPU needs it for both.',
+      'Older light needs three or four passes to draw their finest lines, and each pass adds cost and errors. This light draws them in one. Scroll to see what feeds it, then take the covers off and follow the light.',
+    ],
     readout: 'scanner',
     facts: [
-      ['Built per year', 'about 70', 'Dylan Patel, Dwarkesh Podcast'],
-      ['Expected by 2030', 'just over 100', 'Dylan Patel, Dwarkesh Podcast'],
+      ['One machine costs', '€170–200 million', 'heise'],
+      ['The newest High-NA type', 'about €350 million', 'heise'],
+      ['Needed per gigawatt of chips', 'about 3.5', 'Dylan Patel, Dwarkesh Podcast'],
+    ],
+    more: [
+      {
+        label: 'Can it be done without one?',
+        body: [
+          'Up to a point. China’s SMIC makes 7-nanometre chips for Huawei on older machines, exposing each fine layer several times. Outside estimates put its yield under half, and at 5 nanometres the cost is put at several times that of EUV.',
+        ],
+      },
+      {
+        label: 'Who buys them',
+        body: ['TSMC, Intel, Samsung, SK hynix and Micron. Memory makers need EUV too, not only logic makers.'],
+      },
     ],
     note: 'A diagram. The size is roughly right. The inside is simplified: the real machine has more mirrors than are drawn, packed far tighter.',
-    src: 'ASML; Zeiss; heise; MIT Technology Review; Reuters; Asia Times',
+    src: 'ASML; Zeiss; heise; MIT Technology Review; Reuters; Asia Times; OECD; TechInsights; Semiconductor Engineering',
     len: 460,
     view: 'object',
     actor: 'scanner',

@@ -98,16 +98,17 @@ function buildStep(s, i) {
       : null,
     s.analogy ? el('p', { class: 'analogy', text: s.analogy }) : null,
     s.note ? el('p', { class: 'src', text: s.note }) : null,
-    s.more
-      ? el('details', {}, [
-          el('summary', { text: s.more.label }),
-          el(
-            'div',
-            {},
-            s.more.body.map((t) => el('p', { text: t }))
-          ),
-        ])
-      : null,
+    // one question a reader might still have, or several
+    ...[].concat(s.more || []).map((m) =>
+      el('details', {}, [
+        el('summary', { text: m.label }),
+        el(
+          'div',
+          {},
+          m.body.map((t) => el('p', { text: t }))
+        ),
+      ])
+    ),
     ...whoList(s.who, s.whoLabel),
     ...whoList(s.who2, s.who2Label),
   ]);
