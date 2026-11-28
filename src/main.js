@@ -17,6 +17,8 @@ import { createExplorer } from './ui/explorer.js';
 import { createJourney } from './ui/journey.js';
 import { createParties } from './ui/parties.js';
 import { initPopover } from './ui/popover.js';
+import { createDetour } from './three/detour.js';
+import { initDetour } from './ui/detour.js';
 import { initPeeks } from './ui/peeks.js';
 
 async function boot() {
@@ -54,6 +56,7 @@ async function boot() {
     pattern: stage.add('pattern', createPattern()),
     rack: stage.add('rack', createRack()),
     datacenter: stage.add('datacenter', createDatacenter()),
+    detour: stage.add('detour', createDetour()),
   };
   stage.show('gpu');
 
@@ -63,8 +66,9 @@ async function boot() {
   const explorer = createExplorer({ stage, gpu: actors.gpu, transistor: actors.transistor });
   const parties = createParties();
   const journey = createJourney({ stage, actors, explorer, places: PLACES, arcs: ARCS });
-  // notes in the margin of four steps
+  // notes in the margin of four steps, and the side path that opens from step 10
   initPeeks();
+  const detour = initDetour({ stage, journey, actor: actors.detour });
 
   const onResize = () => {
     stage.resize();
@@ -81,6 +85,7 @@ async function boot() {
     last = now;
     const time = now / 1000;
     journey.update(time, dt);
+    detour?.update(time, dt);
     explorer.update(time, dt);
     stage.render(time, dt);
     journey.render(time, dt);

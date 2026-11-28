@@ -1961,6 +1961,267 @@ body.is-static .hero .col {
 }
 
 /* ------------------------------------------------------------------
+   The side path off step 10 (ui/detour.js, three/detour.js,
+   data/detour.js): other things that can be done with a printed wafer.
+------------------------------------------------------------------- */
+
+/* the row in step 10's card that opens it */
+.rest > .detour-open {
+  margin-top: 1.2rem;
+}
+.detour-open {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.6rem 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: 600 1.02rem/1.2 var(--label);
+  text-align: left;
+  cursor: pointer;
+}
+.detour-open::after {
+  content: '+';
+  font: 500 1.3rem/0.9 var(--label);
+}
+
+
+html.in-detour {
+  overflow: hidden;
+}
+html.in-detour main,
+html.in-detour #rail {
+  visibility: hidden;
+}
+html.in-detour #obj-canvas {
+  cursor: grab;
+  touch-action: none;
+}
+html.in-detour #obj-canvas:active {
+  cursor: grabbing;
+}
+#detour {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  --fg: var(--ink);
+  --fg-2: var(--ink-2);
+  --line: var(--rule);
+  --halo: var(--room);
+  color: var(--fg);
+}
+#detour[hidden] {
+  display: none;
+}
+.dt-card {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--col-left);
+  width: var(--col-width);
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  padding: 4.4rem 0 1.4rem;
+  overflow-y: auto;
+  pointer-events: auto;
+}
+.dt-card > * {
+  flex: none;
+}
+.dt-card .num {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  margin: 0 0 0.75rem;
+  font: 500 1.05rem/1 var(--label);
+  color: var(--fg-2);
+}
+.dt-card .num b {
+  font: 700 1.7rem/1 var(--display);
+  color: var(--fg);
+}
+.dt-card h2 {
+  font-size: clamp(2.4rem, 3.9vw, 3.7rem);
+  line-height: 0.92;
+  margin-bottom: 0.9rem;
+}
+
+/* the five stops: what each design is, drawn small, with its name */
+.dt-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.3rem;
+  margin-bottom: 1.1rem;
+}
+.dt-tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.2rem 0.36rem;
+  border: 1px solid var(--fg);
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: 600 0.82rem/1.1 var(--label);
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.dt-pic {
+  display: block;
+  width: 2.5rem;
+}
+.dt-pic svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.dt-tabs button:hover {
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+.dt-tabs button[aria-selected='true'] {
+  background: var(--fg);
+  color: var(--room);
+}
+.dt-body p {
+  margin: 0 0 0.8rem;
+  line-height: 1.42;
+}
+/* what a click does here, and then what yours have done */
+.dt-body .dt-live {
+  min-height: 2.5rem;
+  margin: 0 0 0.9rem;
+  padding-left: 0.7rem;
+  border-left: 3px solid var(--bad);
+  font: 700 1.22rem/1.12 var(--display);
+  letter-spacing: 0.005em;
+  display: flex;
+  align-items: center;
+}
+.dt-body .dt-live.is-hint {
+  border-left-color: var(--fg);
+  font: 600 1rem/1.25 var(--label);
+}
+.dt-specs {
+  margin: 0 0 0.9rem;
+  border-top: 2px solid var(--fg);
+}
+.dt-specs div {
+  display: grid;
+  grid-template-columns: 5.6rem 1fr;
+  gap: 0.8rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+  align-items: baseline;
+}
+.dt-specs dt {
+  font: 600 0.94rem/1.3 var(--label);
+  color: var(--fg-2);
+}
+.dt-specs dd {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.34;
+}
+.dt-body .who-label {
+  margin: 0 0 0.45rem;
+}
+.dt-body .who {
+  margin: 0 0 0.9rem;
+}
+.chip.is-plain {
+  cursor: default;
+}
+.chip.is-plain::before {
+  content: none;
+}
+.chip.is-plain:hover {
+  background: transparent;
+  color: inherit;
+  border-color: var(--fg);
+}
+.dt-body .src a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+.dt-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.3rem;
+}
+.dt-step,
+.dt-exit {
+  padding: 0.5rem 0.75rem 0.45rem;
+  border: 1.5px solid var(--fg);
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: 600 0.98rem/1 var(--label);
+  cursor: pointer;
+}
+.dt-step.is-next {
+  background: var(--fg);
+  color: var(--room);
+}
+.dt-step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.dt-step[hidden] {
+  display: none;
+}
+.dt-exit {
+  margin-left: auto;
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dt-exit[hidden] {
+  display: none;
+}
+#detour button:focus-visible {
+  outline-offset: -1px;
+}
+
+@media (max-width: 860px) {
+  #detour {
+    top: var(--band);
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg, var(--room));
+  }
+  #detour[hidden] {
+    display: none;
+  }
+  .dt-card {
+    position: static;
+    flex: 1;
+    width: auto;
+    justify-content: flex-start;
+    padding: 0.9rem 1rem 2rem;
+  }
+  .dt-card h2 {
+    font-size: 2.2rem;
+  }
+  .dt-tabs button {
+    font-size: 0.74rem;
+  }
+  .dt-pic {
+    width: 2rem;
+  }
+}
+
+/* ------------------------------------------------------------------
    Notes in the margin (ui/peek.js, ui/peeks.js).
    Words that carry a note have a dotted line under them; the note is a
    small card beside the text, level with the words.
