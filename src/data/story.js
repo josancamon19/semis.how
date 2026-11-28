@@ -545,6 +545,10 @@ export const STEPS = [
       ['Power the campus is built for', '1.2 gigawatts', 'Crusoe'],
       ['GPUs each building is designed for', 'up to 50,000', 'Crusoe'],
     ],
+    // The sister site, which takes this one step apart. Its own address, datacenter.how,
+    // had no certificate yet on 28 November 2026, so the link goes to the same site's
+    // first address until it does: change `href` to https://datacenter.how/ then.
+    link: { label: 'How a data center gets built', site: 'datacenter.how', href: 'https://datacenter-how.web.app/' },
     note: 'A simplified model of the Abilene campus, drawn from maps and published figures. The buildings stand where they really do. Where the chillers and the rest of the plant sit is a guess.',
     src: 'Crusoe; Oracle; ENR; Epoch AI; OpenStreetMap',
     len: 440,

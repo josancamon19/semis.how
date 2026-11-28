@@ -44,6 +44,7 @@ function stepHtml(s, i) {
     s.talk ? p(`${s.talk.askLabel}: “${s.talk.ask}” ${s.talk.sayLabel}: “${s.talk.tokens.join('')}”`) : '',
     facts(s.facts),
     s.analogy ? p(s.analogy) : '',
+    s.link ? `<p><a href="${esc(s.link.href)}">${esc(s.link.label)}: ${esc(s.link.site)}</a></p>` : '',
     [].concat(s.more || []).map((m) => `<h3>${esc(m.label)}</h3>${paras(m.body)}`).join(''),
     names(s.who, s.whoLabel || ''),
     names(s.who2, s.who2Label || ''),

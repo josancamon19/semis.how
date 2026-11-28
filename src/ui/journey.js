@@ -98,6 +98,8 @@ function buildStep(s, i) {
         )
       : null,
     s.analogy ? el('p', { class: 'analogy', text: s.analogy }) : null,
+    // a way out to another site: drawn as a button so nobody takes it for a caption
+    s.link ? el('a', { class: 'go', href: s.link.href, target: '_blank', rel: 'noopener' }, [el('span', { text: s.link.label }), el('b', { text: s.link.site })]) : null,
     s.note ? el('p', { class: 'src', text: s.note }) : null,
     // one question a reader might still have, or several
     ...[].concat(s.more || []).map((m) =>

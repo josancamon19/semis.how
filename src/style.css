@@ -721,6 +721,41 @@ body[data-ambient='yellow'] .analogy {
 .step details > div {
   padding-bottom: 0.4rem;
 }
+/* a link out to another site, drawn as a button */
+.go {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0.95rem 0.7rem;
+  background: var(--fg);
+  color: var(--halo);
+  border: 1.5px solid var(--fg);
+  border-radius: 2px;
+  text-decoration: none;
+}
+.rest > .go {
+  margin-top: 1.2rem;
+}
+.go span {
+  font: 700 1.6rem/1 var(--display);
+}
+.go b {
+  flex: none;
+  font: 600 0.98rem/1 var(--label);
+  white-space: nowrap;
+}
+.go b::after {
+  content: '\2197';
+  margin-left: 0.35rem;
+  font-size: 1.15em;
+}
+.go:hover,
+.go:focus-visible {
+  background: var(--yellow);
+  border-color: var(--ink);
+  color: var(--ink);
+}
 /* where the whole chain is held up: marked in the card and on the rail */
 .neck {
   border-left: 3px solid var(--bad);
