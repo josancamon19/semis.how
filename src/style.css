@@ -2063,7 +2063,7 @@ html.in-detour #obj-canvas:active {
   display: flex;
   flex-direction: column;
   justify-content: safe center;
-  padding: 4.4rem 0 1.4rem;
+  padding: 4.1rem 0 1.4rem;
   overflow-y: auto;
   pointer-events: auto;
 }
@@ -2133,7 +2133,7 @@ html.in-detour #obj-canvas:active {
 /* what is happening right now and what it means: changes as the stop is scrolled through.
    It keeps its height so the rows under it do not jump. */
 .dt-now {
-  min-height: 9.4rem;
+  min-height: 8.8rem;
   margin-bottom: 0.7rem;
 }
 .dt-now h3 {
@@ -2185,6 +2185,12 @@ html.in-detour #obj-canvas:active {
 }
 .dt-body .who {
   margin: 0 0 0.9rem;
+}
+/* what the company calls its chip, after the company's name */
+.chip i {
+  font-style: normal;
+  font-weight: 500;
+  opacity: 0.72;
 }
 .chip.is-plain {
   cursor: default;

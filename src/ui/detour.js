@@ -83,6 +83,12 @@ export function initDetour({ stage, journey, actor }) {
   const root = el('section', { id: 'detour', 'aria-labelledby': 'detour-title', hidden: true }, card);
   document.body.append(root);
 
+  /** A company's chip, with the name of its product beside the company's. */
+  const named = (button, product) => {
+    if (button && product) button.append(el('i', { text: product }));
+    return button;
+  };
+
   /** The four designs answering the same question, with this stop's own picked out. */
   const raceNote = (mine) => () => ({
     title: 'The same question, four ways',
@@ -119,7 +125,7 @@ export function initDetour({ stage, journey, actor }) {
       el('dl', { class: 'dt-specs' }, s.specs.map(([k, v]) => el('div', {}, [el('dt', { text: k }), el('dd', { text: v })]))),
       // the companies, as everywhere else on the page: click one for who it is and what it is worth
       el('p', { class: 'who-label', text: s.makersLabel }),
-      el('ul', { class: 'who' }, [...(s.makersPlain || []).map((n) => el('li', {}, el('span', { class: 'chip is-plain', text: n }))), ...s.makers.map((id) => el('li', {}, chip(id)))])
+      el('ul', { class: 'who' }, [...(s.makersPlain || []).map(([name, product]) => el('li', {}, el('span', { class: 'chip is-plain' }, [name, product ? el('i', { text: product }) : null]))), ...s.makers.map(([id, product]) => el('li', {}, named(chip(id), product)))])
     );
     // its speed carries a note: all four, side by side
     peek(phrase(body, s.speed), raceNote(s.race));
