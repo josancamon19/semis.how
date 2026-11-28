@@ -21,6 +21,7 @@ import { STOPS, RACE, SOURCES } from '../data/detour.js';
 const RGB = { day: [238, 241, 240], yellow: [242, 199, 58], dark: [14, 17, 20] };
 const RIG = ['tx', 'ty', 'tz', 'yaw', 'pitch', 'dist', 'fov'];
 const SCROLL = 1700; // how far the wheel turns to cross one stop
+const OVER = 0.3; // and how much further, past the last stop, takes you back to the main path
 const spell = (s) => (s >= 1 ? `${s.toFixed(1)} seconds` : `${s.toFixed(2)} of a second`);
 
 // What each design is, at the size of a button: the chip in ink, its memory in yellow.
@@ -39,7 +40,7 @@ export function initDetour({ stage, journey, actor }) {
   const reduced = prefersReducedMotion();
   // on: we hold the stage. swapped: our scene is on it. k: the camera's way out from the one die.
   // scroll: the wheel is driving. pos: where it has asked to be, in stops. at: where we have got to.
-  const S = { on: false, busy: false, swapped: false, stop: 0, u: 0, k: 1, snap: true, tween: null, drag: false, denied: false, scroll: false, pos: 0, at: 0, from: { rgb: RGB.day, amb: 'day' } };
+  const S = { on: false, busy: false, swapped: false, stop: 0, u: 0, k: 1, snap: true, tween: null, drag: false, denied: false, scroll: false, pos: 0, at: 0, out: 0, from: { rgb: RGB.day, amb: 'day' } };
   const F = { obj: 1, bg: 1 }; // how much of the picture, and of our own daylight, is showing
   const O = { yaw: 0, pitch: 0, zoom: 1 }; // the reader's own turn of the picture
   const dom = {
@@ -59,15 +60,19 @@ export function initDetour({ stage, journey, actor }) {
   const title = el('h2', { id: 'detour-title' });
   const body = el('div', { class: 'dt-body' });
   const live = el('p', { class: 'dt-live', 'aria-live': 'polite' });
-  const prev = el('button', { type: 'button', class: 'dt-step', onclick: () => go(S.stop - 1), text: 'Back' });
-  const next = el('button', { type: 'button', class: 'dt-step is-next', onclick: () => (S.stop === STOPS.length - 1 ? leave() : go(S.stop + 1)) });
-  const exit = el('button', { type: 'button', class: 'dt-exit', onclick: () => leave(), text: 'Back to the main path' });
+  // the way out, always in the same place: the top corner of the card
+  const close = el('button', { type: 'button', class: 'dt-x', onclick: () => leave(), 'aria-label': 'Close the side path and go back to the main path', text: 'Close' });
+  // the way on: one row that names where it leads, with a line that fills as this stop runs
+  const onKind = el('span', { class: 'dt-on-k' });
+  const onName = el('span', { class: 'dt-on-t' });
+  const onPic = el('span', { class: 'dt-pic', 'aria-hidden': 'true' });
+  const onward = el('button', { type: 'button', class: 'dt-on', onclick: () => (S.stop === STOPS.length - 1 ? leave() : go(S.stop + 1)) }, [onKind, onName, onPic, el('i', { 'aria-hidden': 'true' })]);
   const parts = [
-    el('p', { class: 'num' }, [el('b', { text: '10' }), who]),
+    el('p', { class: 'num' }, [el('b', { text: '10' }), who, close]),
     title,
     el('div', { class: 'dt-tabs', role: 'tablist', 'aria-label': 'The side path' }, tabs),
     body,
-    el('div', { class: 'dt-nav' }, [prev, next, exit]),
+    onward,
   ];
   const card = el('div', { class: 'dt-card' }, parts);
   const root = el('section', { id: 'detour', 'aria-labelledby': 'detour-title', hidden: true }, card);
@@ -112,9 +117,10 @@ export function initDetour({ stage, journey, actor }) {
     );
     // its speed carries a note: all four, side by side
     peek(phrase(body, s.speed), raceNote(s.race));
-    prev.disabled = i === 0;
-    next.textContent = i === STOPS.length - 1 ? 'Back to the main path' : 'Next';
-    exit.hidden = i === STOPS.length - 1;
+    const last = i === STOPS.length - 1;
+    onKind.replaceChildren(...(last ? ['The end of the side path', el('span', { class: 'for-mouse', text: '. Keep scrolling, or click' })] : ['Next']));
+    onName.textContent = last ? 'Back to the main path' : STOPS[i + 1].tab;
+    onPic.innerHTML = last ? '' : `<svg viewBox="0 0 40 24" fill="currentColor">${PICS[i + 1]}</svg>`;
     S.denied = false;
     say();
     card.scrollTop = 0;
@@ -238,7 +244,8 @@ export function initDetour({ stage, journey, actor }) {
         S.scroll = true;
         S.pos = S.at = S.stop + S.u;
       }
-      S.pos = clamp(S.pos + e.deltaY / SCROLL, 0, STOPS.length - 0.001);
+      // (a little past the last stop there is the way back: see OVER)
+      S.pos = clamp(S.pos + e.deltaY / SCROLL, 0, STOPS.length + OVER);
     },
     { passive: false }
   );
@@ -261,7 +268,7 @@ export function initDetour({ stage, journey, actor }) {
     const amb = document.body.dataset.ambient || 'day';
     S.from = { rgb: RGB[amb] || RGB.day, amb };
     journey.hold(true);
-    Object.assign(S, { on: true, swapped: false, stop: 0, u: 0, k: 0, scroll: false });
+    Object.assign(S, { on: true, swapped: false, stop: 0, u: 0, k: 0, scroll: false, out: 0 });
     Object.assign(O, { yaw: 0, pitch: 0, zoom: 1 });
     F.obj = 1;
     F.bg = 0;
@@ -286,7 +293,7 @@ export function initDetour({ stage, journey, actor }) {
     const done = () => {
       S.busy = false;
       play();
-      exit.focus({ preventScroll: true });
+      close.focus({ preventScroll: true });
     };
     if (reduced) {
       hold();
@@ -373,8 +380,12 @@ export function initDetour({ stage, journey, actor }) {
           level();
           show(k);
         }
-        S.u = S.at - k;
-      }
+        S.u = Math.min(1, S.at - k);
+        // scrolled on past the end: the last row fills, and then the side path rejoins the main one
+        S.out = clamp((S.at - STOPS.length) / OVER);
+        if (S.out >= 1) leave();
+      } else S.out = 0;
+      onward.style.setProperty('--p', (S.stop === STOPS.length - 1 ? S.out : S.u).toFixed(3));
       const base = actor.pose(S.stop, S.u);
       // left alone, the picture turns a little, slowly, so that it never sits dead still
       const drift = S.drag ? 0 : Math.sin(time * 0.24) * 0.035;
