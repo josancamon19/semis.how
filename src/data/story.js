@@ -362,7 +362,10 @@ export const STEPS = [
       'HBM is DRAM made for stacking: each chip is drilled through with thousands of holes to wire the stack. It takes about three times the wafer area per bit of ordinary memory.',
     ],
     neck: { n: 2, text: 'Three companies make it, and what they can make through 2027 is already sold.' },
-    facts: [['Memory’s share of what a B300 costs to build, estimated', 'over half', 'Estimated from Epoch AI’s cost breakdown']],
+    facts: [
+      ['Memory’s share of what a B300 costs to build, estimated', 'over half', 'Estimated from Epoch AI’s cost breakdown'],
+      ['A standard memory chip, in 18 months', '13 times the price', 'DRAMeXchange, May 2025 to October 2026'],
+    ],
     src: 'TrendForce via TechTimes',
     who: ['skhynix', 'samsung', 'micron'],
     whoLabel: 'The only three volume makers',

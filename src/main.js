@@ -17,6 +17,7 @@ import { createExplorer } from './ui/explorer.js';
 import { createJourney } from './ui/journey.js';
 import { createParties } from './ui/parties.js';
 import { initPopover } from './ui/popover.js';
+import { initPeeks } from './ui/peeks.js';
 
 async function boot() {
   // Textures are drawn with the page's own typefaces, so wait for them.
@@ -62,6 +63,8 @@ async function boot() {
   const explorer = createExplorer({ stage, gpu: actors.gpu, transistor: actors.transistor });
   const parties = createParties();
   const journey = createJourney({ stage, actors, explorer, places: PLACES, arcs: ARCS });
+  // notes in the margin of four steps
+  initPeeks();
 
   const onResize = () => {
     stage.resize();
