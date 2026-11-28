@@ -1959,3 +1959,414 @@ body.is-static .hero .col {
   white-space: nowrap;
   padding-left: 0.8rem;
 }
+
+/* ------------------------------------------------------------------
+   Notes in the margin (ui/peek.js, ui/peeks.js).
+   Words that carry a note have a dotted line under them; the note is a
+   small card beside the text, level with the words.
+------------------------------------------------------------------- */
+
+.peek {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1.5px dotted currentColor;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  cursor: help;
+  transition: background 0.15s ease;
+}
+.peek:hover,
+.peek.is-on {
+  background: var(--yellow);
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+#peek-stub {
+  position: fixed;
+  z-index: 27;
+  height: 1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+#peek-stub[hidden],
+#peek[hidden] {
+  display: none;
+}
+#peek {
+  --fg: var(--ink);
+  --fg-2: var(--ink-2);
+  --line: var(--rule);
+  --mark: var(--euv);
+  --mark-soft: color-mix(in srgb, var(--euv) 30%, var(--paper));
+  --others: #7f8a91;
+  position: fixed;
+  z-index: 28;
+  width: min(21.5rem, calc(100vw - 2rem));
+  padding: 0.9rem 1rem 0.85rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  box-shadow: 5px 5px 0 rgba(20, 23, 26, 0.16);
+  font-size: 0.95rem;
+  line-height: 1.38;
+}
+#peek.is-wide {
+  width: min(27rem, calc(100vw - 2rem));
+}
+#peek.is-sheet {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  max-height: 66svh;
+  overflow-y: auto;
+  border-width: 2px 0 0;
+  box-shadow: none;
+  padding-bottom: 1.4rem;
+}
+#peek h3 {
+  font-size: 1.55rem;
+  line-height: 1;
+  margin: 0 1.6rem 0.65rem 0;
+}
+#peek p {
+  margin: 0 0 0.6rem;
+}
+#peek > :last-child {
+  margin-bottom: 0;
+}
+#peek .pk-x {
+  display: none;
+  position: absolute;
+  top: 0.35rem;
+  right: 0.45rem;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 500 1.5rem/1 var(--label);
+  cursor: pointer;
+}
+#peek.is-pinned .pk-x,
+#peek.is-sheet .pk-x {
+  display: block;
+}
+#peek .pk-cap,
+#peek .pk-src,
+.pk-key {
+  font: 500 0.86rem/1.36 var(--label);
+  color: var(--fg-2);
+}
+#peek .pk-src {
+  margin-top: 0.55rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.8rem;
+}
+#peek .pk-src a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+.pk-big {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.7rem;
+}
+.pk-big b {
+  font: 700 3.3rem/0.8 var(--display);
+}
+.pk-big span {
+  max-width: 12rem;
+  font-size: 0.92rem;
+  line-height: 1.25;
+}
+.pk-rows {
+  margin: 0 0 0.6rem;
+  border-top: 2px solid var(--fg);
+}
+.pk-rows div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.7rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+  align-items: baseline;
+}
+.pk-rows dt {
+  font: 600 0.88rem/1.3 var(--label);
+  color: var(--fg-2);
+}
+.pk-rows dd {
+  margin: 0;
+  font: 700 1.15rem/1.05 var(--display);
+  text-align: right;
+}
+.pk-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.9rem;
+}
+.pk-key span::before {
+  content: '';
+  display: inline-block;
+  width: 0.58rem;
+  height: 0.58rem;
+  margin-right: 0.34rem;
+  background: var(--others);
+}
+.pk-key .is-main::before {
+  background: var(--mark);
+}
+.pk-key .is-plan::before {
+  background: var(--mark-soft);
+}
+
+.pk-cols {
+  --h: 6.2rem;
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: end;
+}
+.pk-cols li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.pk-cols b {
+  margin-bottom: 0.18rem;
+  font: 700 0.92rem/1 var(--display);
+  font-variant-numeric: lining-nums;
+}
+.pk-cols i {
+  width: min(62%, 18px);
+  height: calc(var(--v) / var(--max) * var(--h));
+  background: var(--mark);
+  border-radius: 2px 2px 0 0;
+}
+.pk-cols .is-plan i {
+  background: var(--mark-soft);
+}
+.pk-cols .is-plan b {
+  color: var(--fg-2);
+}
+.pk-cols span {
+  align-self: stretch;
+  padding-top: 0.26rem;
+  border-top: 1px solid var(--fg);
+  text-align: center;
+  font: 500 0.74rem/1 var(--label);
+  color: var(--fg-2);
+  font-variant-numeric: lining-nums;
+}
+.pk-multi {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+.pk-multi h5 {
+  margin: 0 0 0.4rem;
+  min-height: 2.1rem;
+  font: 700 1.02rem/1.05 var(--display);
+}
+
+.pk-bars,
+.pk-meter {
+  list-style: none;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  border-top: 2px solid var(--fg);
+}
+.pk-bars li {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.36rem 0 0.42rem;
+  border-bottom: 1px solid var(--line);
+}
+.pk-bars li > span:first-child,
+.pk-meter li > span {
+  font: 500 0.86rem/1.25 var(--label);
+  color: var(--fg-2);
+}
+.pk-bars li > span:first-child b,
+.pk-meter li > span b {
+  margin-right: 0.18rem;
+  font: 700 1.14rem/1 var(--display);
+  color: var(--fg);
+}
+.pk-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.pk-bar i {
+  flex: none;
+  width: calc(var(--v) / var(--max) * (100% - 6.4rem));
+  min-width: 1px;
+  height: 0.6rem;
+  background: var(--mark);
+  border-radius: 0 2px 2px 0;
+}
+.pk-bar b {
+  font: 700 1.04rem/1 var(--display);
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+}
+.pk-bars .is-plan .pk-bar i {
+  background: var(--mark-soft);
+}
+/* where one of them is the one being talked about, the others step back */
+.pk-bars:has(.is-here) li:not(.is-here) .pk-bar i {
+  background: var(--others);
+}
+.pk-meter li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.7rem;
+  padding: 0.4rem 0 0.5rem;
+  border-bottom: 1px solid var(--line);
+  align-items: baseline;
+}
+.pk-meter em {
+  font: 700 1.14rem/1 var(--display);
+  font-style: normal;
+}
+.pk-meter i {
+  grid-column: 1 / -1;
+  height: 0.5rem;
+  background: linear-gradient(to right, var(--mark) calc(var(--v) * 1%), color-mix(in srgb, var(--euv) 14%, var(--paper)) 0);
+}
+.pk-meter .is-plan i {
+  background: linear-gradient(to right, var(--mark-soft) calc(var(--v) * 1%), color-mix(in srgb, var(--euv) 10%, var(--paper)) 0);
+}
+.pk-split {
+  display: flex;
+  gap: 2px;
+  height: 1.6rem;
+  margin-bottom: 0.4rem;
+}
+.pk-split span {
+  flex: var(--w) 0 0;
+  display: flex;
+  align-items: center;
+  padding: 0 0.45rem;
+  background: var(--others);
+  color: #fff;
+  font: 700 1rem/1 var(--display);
+}
+.pk-split .is-main {
+  background: var(--mark);
+}
+.pk-line svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  margin-bottom: 0.45rem;
+}
+.pk-line .g {
+  stroke: var(--fg);
+  stroke-width: 1;
+}
+.pk-line .l {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.pk-line .e {
+  fill: var(--mark);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+.pk-line .v {
+  font: 700 13px var(--display);
+  fill: var(--fg);
+}
+.pk-line .t {
+  font: 500 10px var(--label);
+  fill: var(--fg-2);
+}
+.pk-trio {
+  list-style: none;
+  margin: 0 0 0.55rem;
+  padding: 0.5rem 0 0;
+  border-top: 2px solid var(--fg);
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), 1fr);
+  gap: 0.7rem;
+}
+.pk-trio.is-foot {
+  align-items: end;
+}
+.pk-trio li {
+  display: grid;
+  gap: 0.1rem;
+  align-content: start;
+}
+.pk-pic svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.25rem;
+}
+.pk-trio b {
+  font: 700 1.05rem/1.05 var(--display);
+}
+.pk-trio span {
+  font-size: 0.84rem;
+  line-height: 1.25;
+}
+.pk-trio i,
+.pk-list i {
+  font: 500 0.76rem/1.25 var(--label);
+  font-style: normal;
+  color: var(--fg-2);
+}
+.pk-list {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  border-top: 2px solid var(--fg);
+}
+.pk-list li {
+  display: grid;
+  grid-template-columns: 4.4rem 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 0 0.7rem;
+  padding: 0.34rem 0;
+  border-bottom: 1px solid var(--line);
+  align-items: baseline;
+}
+.pk-list b {
+  font: 700 1.12rem/1.05 var(--display);
+}
+.pk-list i {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+}
+.pk-list span {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  font-size: 0.88rem;
+  line-height: 1.32;
+}
+#peek .pk-h {
+  margin: 0.55rem 0 0.3rem;
+  font: 600 0.86rem/1.25 var(--label);
+  color: var(--fg-2);
+}
