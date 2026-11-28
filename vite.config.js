@@ -37,6 +37,7 @@ function stepHtml(s, i) {
     `<p class="num"><b>${no}</b> ${esc(s.place)}</p>`,
     `<h2>${esc(s.title)}</h2>`,
     paras(s.body),
+    s.neck ? p(`Bottleneck ${s.neck.n}: ${s.neck.text}`) : '',
     s.purity ? `<ul>${s.purity.map(([name, pct, words]) => `<li>${esc(name)}: ${esc(pct)} (${esc(words)})</li>`).join('')}</ul>${s.purityNote ? p(s.purityNote) : ''}` : '',
     s.compare ? `<table><tr><td></td>${s.compare.cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr>${s.compare.rows.map(([k, ...v]) => `<tr><th>${esc(k)}</th>${v.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>` : '',
     READOUTS[s.readout] ? phases(READOUTS[s.readout]) : '',

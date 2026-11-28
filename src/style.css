@@ -721,6 +721,21 @@ body[data-ambient='yellow'] .analogy {
 .step details > div {
   padding-bottom: 0.4rem;
 }
+/* where the whole chain is held up: marked in the card and on the rail */
+.neck {
+  border-left: 3px solid var(--bad);
+  padding: 0.05rem 0 0.05rem 0.8rem;
+  font-size: 1rem;
+}
+.neck b {
+  display: block;
+  font: 700 1.3rem/1.05 var(--display);
+  letter-spacing: 0.01em;
+}
+#rail a.is-neck::before {
+  background: var(--bad);
+  height: 3px;
+}
 /* two questions in a row share one rule between them */
 .rest > details + details {
   margin-top: 0;

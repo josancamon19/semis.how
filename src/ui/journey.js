@@ -77,6 +77,7 @@ function buildStep(s, i) {
       : null,
     el('h2', { text: s.title }),
     ...s.body.map((t) => el('p', { text: t })),
+    s.neck ? el('p', { class: 'neck' }, [el('b', { text: `Bottleneck ${s.neck.n}` }), s.neck.text]) : null,
     live.length ? el('div', { class: 'live' }, live) : null,
     ...(s.purity ? purityLadder(s.purity, s.purityNote) : []),
     s.compare
@@ -145,7 +146,7 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
   });
   const railLinks = STEPS.map((s, i) => {
     const no = String(i + 1).padStart(2, '0');
-    const a = el('a', { href: `#step-${s.id}`, 'aria-label': `Step ${no}: ${s.title}` }, el('span', {}, [no, el('i', { text: ` ${s.title}` })]));
+    const a = el('a', { href: `#step-${s.id}`, class: s.neck ? 'is-neck' : null, 'aria-label': `Step ${no}: ${s.title}${s.neck ? ` (bottleneck ${s.neck.n})` : ''}` }, el('span', {}, [no, el('i', { text: ` ${s.title}` })]));
     dom.rail.append(a);
     return a;
   });
@@ -382,7 +383,12 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     U.k = S.k;
   };
 
+  // Something else can take the stage for a while (a side path): until it hands the
+  // stage back, the story neither moves nor draws.
+  let held = false;
+
   function update(time, dt) {
+    if (held) return;
     const vh = window.innerHeight;
     const y = window.scrollY;
     S.y = reduced ? y : damp(S.y, y, 11, dt);
@@ -598,6 +604,7 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
 
   /** After the frame is drawn: labels that follow things in the 3D scene. */
   function post() {
+    if (held) return flushTags();
     const seg = S.seg;
     // the transistor gets its named parts once the camera has closed in on it
     if (!seg.hero) explorer.post(seg.step?.id === 'transistor' && S.objOp > 0.9 && S.u > 0.2 ? 'transistor' : null, transistor);
@@ -691,7 +698,12 @@ export function createJourney({ stage, actors, explorer, places, arcs }) {
     measure,
     scrollToStep,
     render(time, dt) {
-      globe.render(time, dt);
+      if (!held) globe.render(time, dt);
+    },
+    hold(on) {
+      held = on;
+      // everything the story had written to the page is written again when it resumes
+      if (!on) for (const k of Object.keys(cache)) delete cache[k];
     },
     resize() {
       globe.resize();

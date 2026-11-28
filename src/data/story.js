@@ -210,13 +210,14 @@ export const STEPS = [
     title: 'Inside the printer',
     body: [
       'Most chips never meet this machine. The most advanced cannot do without it: processors at 5 nanometres and finer, and the newest memory. This GPU needs it for both.',
-      'Older light needs three or four passes to draw their finest lines, and each pass adds cost and errors. This light draws them in one. Scroll to see what feeds it, then take the covers off and follow the light.',
+      'Older light needs three or four passes to draw their finest lines, and each pass adds cost and errors. This light draws them in one.',
     ],
+    // the two places where the whole chain is held up are marked, in order
+    neck: { n: 1, text: 'One company builds about 70 a year, for the whole world, and every leading-edge chip waits its turn on them.' },
     readout: 'scanner',
     facts: [
-      ['One machine costs', '€170–200 million', 'heise'],
-      ['The newest High-NA type', 'about €350 million', 'heise'],
       ['Needed per gigawatt of chips', 'about 3.5', 'Dylan Patel, Dwarkesh Podcast'],
+      ['One machine costs', '€170–200 million', 'heise'],
     ],
     more: [
       {
@@ -358,8 +359,9 @@ export const STEPS = [
     body: [
       'A GPU needs memory right beside it to hold the model while it runs. That is high-bandwidth memory, HBM, bought from SK hynix, Samsung or Micron.',
       'Memory is printed the same way as the GPU dies: on wafers, layer by layer, with the same machines. What differs is the pattern. It is one tiny cell repeated billions of times, a transistor beside a capacitor that holds a charge for a 1 and none for a 0. The memory makers print it in their own fabs.',
-      'HBM is ordinary DRAM stacked vertically, which costs three to four times the wafer area per bit. Output for 2027 is already committed under long-term contracts.',
+      'HBM is ordinary DRAM stacked vertically, which costs three to four times the wafer area per bit.',
     ],
+    neck: { n: 2, text: 'Three companies make it, and what they can make through 2027 is already sold.' },
     facts: [['Memory’s share of what a B300 costs to build, estimated', 'over half', 'Estimated from Epoch AI’s cost breakdown']],
     src: 'TrendForce via TechTimes',
     who: ['skhynix', 'samsung', 'micron'],
