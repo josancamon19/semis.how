@@ -2130,6 +2130,20 @@ html.in-detour #obj-canvas:active {
   margin: 0 0 0.8rem;
   line-height: 1.42;
 }
+/* what is happening right now and what it means: changes as the stop is scrolled through.
+   It keeps its height so the rows under it do not jump. */
+.dt-now {
+  min-height: 9.4rem;
+  margin-bottom: 0.7rem;
+}
+.dt-now h3 {
+  font-size: 1.7rem;
+  line-height: 1;
+  margin-bottom: 0.45rem;
+}
+.dt-now p {
+  margin: 0;
+}
 /* what a click does here, and then what yours have done */
 .dt-body .dt-live {
   min-height: 2.5rem;

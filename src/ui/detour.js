@@ -20,7 +20,7 @@ import { STOPS, RACE, SOURCES } from '../data/detour.js';
 
 const RGB = { day: [238, 241, 240], yellow: [242, 199, 58], dark: [14, 17, 20] };
 const RIG = ['tx', 'ty', 'tz', 'yaw', 'pitch', 'dist', 'fov'];
-const SCROLL = 1700; // how far the wheel turns to cross one stop
+const SCROLL = 4200; // how far the wheel turns to cross one stop: about the pace of a long step on the page
 const OVER = 0.3; // and how much further, past the last stop, takes you back to the main path
 const spell = (s) => (s >= 1 ? `${s.toFixed(1)} seconds` : `${s.toFixed(2)} of a second`);
 
@@ -40,7 +40,7 @@ export function initDetour({ stage, journey, actor }) {
   const reduced = prefersReducedMotion();
   // on: we hold the stage. swapped: our scene is on it. k: the camera's way out from the one die.
   // scroll: the wheel is driving. pos: where it has asked to be, in stops. at: where we have got to.
-  const S = { on: false, busy: false, swapped: false, stop: 0, u: 0, k: 1, snap: true, tween: null, drag: false, denied: false, scroll: false, pos: 0, at: 0, out: 0, from: { rgb: RGB.day, amb: 'day' } };
+  const S = { on: false, busy: false, swapped: false, stop: 0, u: 0, k: 1, snap: true, tween: null, drag: false, denied: false, scroll: false, pos: 0, at: 0, out: 0, quiet: 0, from: { rgb: RGB.day, amb: 'day' } };
   const F = { obj: 1, bg: 1 }; // how much of the picture, and of our own daylight, is showing
   const O = { yaw: 0, pitch: 0, zoom: 1 }; // the reader's own turn of the picture
   const dom = {
@@ -60,6 +60,11 @@ export function initDetour({ stage, journey, actor }) {
   const title = el('h2', { id: 'detour-title' });
   const body = el('div', { class: 'dt-body' });
   const live = el('p', { class: 'dt-live', 'aria-live': 'polite' });
+  // what is happening right now, and what it means: changes as the stop is scrolled through
+  const nowHead = el('h3');
+  const nowText = el('p');
+  const now = el('div', { class: 'dt-now', 'aria-live': 'polite' }, [nowHead, nowText]);
+  let phase = -1;
   // the way out, always in the same place: the top corner of the card
   const close = el('button', { type: 'button', class: 'dt-x', onclick: () => leave(), 'aria-label': 'Close the side path and go back to the main path', text: 'Close' });
   // the way on: one row that names where it leads, with a line that fills as this stop runs
@@ -107,8 +112,9 @@ export function initDetour({ stage, journey, actor }) {
     who.textContent = `A side path: ${s.who}`;
     title.textContent = s.title;
     tabs.forEach((t, k) => t.setAttribute('aria-selected', String(k === i)));
+    phase = -1;
     body.replaceChildren(
-      el('p', { text: s.body }),
+      now,
       live,
       el('dl', { class: 'dt-specs' }, s.specs.map(([k, v]) => el('div', {}, [el('dt', { text: k }), el('dd', { text: v })]))),
       // the companies, as everywhere else on the page: click one for who it is and what it is worth
@@ -137,7 +143,10 @@ export function initDetour({ stage, journey, actor }) {
   function play() {
     pause();
     S.scroll = false;
-    S.u = reduced ? 1 : 0;
+    // Always from the start. With "reduce motion" set it waits there, and scrolling runs
+    // it (the reader's own hand moving it is not the motion that setting is about).
+    S.u = 0;
+    S.quiet = performance.now() + 500;
     if (!reduced) S.tween = gsap.to(S, { u: 1, duration: STOPS[S.stop].secs, ease: 'sine.inOut', onComplete: pause });
   }
   const level = () => gsap.to(O, { yaw: 0, pitch: 0, zoom: 1, duration: 0.6, ease: 'power2.out' });
@@ -226,6 +235,8 @@ export function initDetour({ stage, journey, actor }) {
     'wheel',
     (e) => {
       if (!S.on || S.busy || !S.swapped) return;
+      // the tail of the scroll that brought you here is not a request to move on
+      if (performance.now() < S.quiet) return e.preventDefault();
       const over = e.target instanceof Node ? e.target : document.body;
       if (over.closest?.('#popover, #peek') || (over.parentElement && over.parentElement.closest('#popover, #peek'))) return;
       if (e.ctrlKey || e.metaKey) {
@@ -272,6 +283,7 @@ export function initDetour({ stage, journey, actor }) {
     Object.assign(O, { yaw: 0, pitch: 0, zoom: 1 });
     F.obj = 1;
     F.bg = 0;
+    bgWas = '';
     document.documentElement.classList.add('in-detour');
     root.hidden = false;
     dom.obj.style.transform = 'none';
@@ -383,9 +395,18 @@ export function initDetour({ stage, journey, actor }) {
         S.u = Math.min(1, S.at - k);
         // scrolled on past the end: the last row fills, and then the side path rejoins the main one
         S.out = clamp((S.at - STOPS.length) / OVER);
-        if (S.out >= 1) leave();
+        if (S.out > 0.999) leave();
       } else S.out = 0;
       onward.style.setProperty('--p', (S.stop === STOPS.length - 1 ? S.out : S.u).toFixed(3));
+      const list = STOPS[S.stop].phases;
+      let at = 0;
+      while (at + 1 < list.length && S.u >= list[at + 1][0]) at++;
+      if (at !== phase) {
+        phase = at;
+        nowHead.textContent = list[at][1];
+        nowText.textContent = list[at][2];
+        if (!reduced) gsap.fromTo(now, { opacity: 0.25 }, { opacity: 1, duration: 0.35, ease: 'power1.out', overwrite: true });
+      }
       const base = actor.pose(S.stop, S.u);
       // left alone, the picture turns a little, slowly, so that it never sits dead still
       const drift = S.drag ? 0 : Math.sin(time * 0.24) * 0.035;

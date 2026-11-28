@@ -318,9 +318,9 @@ export function createDetour() {
       place(chipLid, i, ch.x * pull, y + 0.065, ch.z * pull, 0.32 * s, 0.05, 0.32 * s);
       // its memory shows once the specks have gone in, and lifts out again at stop 3
       const held = k === 2 ? ss(0.66 + 0.2 * (ch.n / N), 0.76 + 0.2 * (ch.n / N), u) : k === 3 ? 1 - ss(0, 0.08, u) : 0;
-      place(chipMem, i, ch.x, y + 0.094, ch.z, 0.15 * held, 0.01, 0.15 * held);
+      place(chipMem, i, ch.x, y + 0.094, ch.z, 0.2 * held, 0.012, 0.2 * held);
       tint(chipBase, i, 0x2c6b58);
-      tint(chipLid, i, TONE.chip, 0xffffff, hop);
+      tint(chipLid, i, TONE.one, 0xc9d6e2, hop);
     });
     st.pulses = st.pulses.filter((t) => (st.now - t) * 16 < N + 3);
     flush(chipBase);
