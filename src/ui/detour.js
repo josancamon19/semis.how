@@ -6,7 +6,8 @@
 // (three/detour.js). Closing it hands everything back where it was left.
 //
 // It moves the way the rest of the page does: scrolling runs through one stop's
-// animation and on into the next. The picture can also be turned by dragging it and
+// animation and on into the next, in one continuous shot (the scene remakes the same
+// wafer from stop to stop). Jumping anywhere else is a cut: the picture dips out and back. The picture can also be turned by dragging it and
 // poked (a click flaws a die, flaws the wafer, sends an answer down the chips, or
 // asks the fixed chip for another model).
 // ---------------------------------------------------------------------------------
@@ -19,7 +20,7 @@ import { STOPS, RACE, SOURCES } from '../data/detour.js';
 
 const RGB = { day: [238, 241, 240], yellow: [242, 199, 58], dark: [14, 17, 20] };
 const RIG = ['tx', 'ty', 'tz', 'yaw', 'pitch', 'dist', 'fov'];
-const SCROLL = 1300; // how far the wheel turns to cross one stop
+const SCROLL = 1700; // how far the wheel turns to cross one stop
 const spell = (s) => (s >= 1 ? `${s.toFixed(1)} seconds` : `${s.toFixed(2)} of a second`);
 
 // What each design is, at the size of a button: the chip in ink, its memory in yellow.
@@ -96,7 +97,7 @@ export function initDetour({ stage, journey, actor }) {
     live.classList.toggle('is-hint', live.textContent === STOPS[S.stop].hint);
   }
 
-  function show(i) {
+  function show(i, arrive = true) {
     const s = STOPS[i];
     who.textContent = `A side path: ${s.who}`;
     title.textContent = s.title;
@@ -117,6 +118,8 @@ export function initDetour({ stage, journey, actor }) {
     S.denied = false;
     say();
     card.scrollTop = 0;
+    // the new words come in a line at a time
+    if (arrive && !reduced) gsap.fromTo([title, ...body.children], { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.42, stagger: 0.045, ease: 'power2.out', overwrite: true, clearProps: 'opacity,transform' });
   }
 
   // ---------- moving through a stop ----------
@@ -134,10 +137,26 @@ export function initDetour({ stage, journey, actor }) {
   const level = () => gsap.to(O, { yaw: 0, pitch: 0, zoom: 1, duration: 0.6, ease: 'power2.out' });
   function go(i) {
     if (i < 0 || i >= STOPS.length || S.busy) return;
-    S.stop = i;
-    level();
-    show(i);
-    play();
+    const start = () => {
+      S.stop = i;
+      level();
+      show(i);
+      play();
+    };
+    // the next stop picks up exactly where a finished one ended: no cut is needed
+    if (reduced || (i === S.stop + 1 && S.u > 0.97)) return start();
+    // anything else is a cut: the picture dips out, changes, and comes back
+    S.busy = true;
+    pause();
+    gsap
+      .timeline()
+      .to(F, { obj: 0, duration: 0.18, ease: 'power1.in' })
+      .add(() => {
+        start();
+        S.snap = true;
+      })
+      .to(F, { obj: 1, duration: 0.32, ease: 'power1.out' })
+      .add(() => (S.busy = false));
   }
 
   // ---------- labels on the picture ----------
@@ -251,7 +270,7 @@ export function initDetour({ stage, journey, actor }) {
     dom.obj.style.transform = 'none';
     dom.obj.style.pointerEvents = 'auto';
     dom.globe.style.opacity = '0';
-    show(0);
+    show(0, false);
   }
   /** Our scene takes its place, the camera close over the one die the story was looking at. */
   function swap() {
@@ -357,13 +376,15 @@ export function initDetour({ stage, journey, actor }) {
         S.u = S.at - k;
       }
       const base = actor.pose(S.stop, S.u);
-      const want = { ...base, yaw: base.yaw + O.yaw, pitch: clamp(base.pitch + O.pitch, 0.12, 1.42), dist: base.dist * O.zoom };
+      // left alone, the picture turns a little, slowly, so that it never sits dead still
+      const drift = S.drag ? 0 : Math.sin(time * 0.24) * 0.035;
+      const want = { ...base, yaw: base.yaw + O.yaw + drift, pitch: clamp(base.pitch + O.pitch, 0.12, 1.42), dist: base.dist * O.zoom };
       // on the way in, the camera starts over one die and backs away to the whole wafer
       const goal = S.k < 1 ? lerpRig({}, actor.start(), want, S.k) : want;
       const direct = S.snap || reduced || S.k < 1;
       for (const key of RIG) stage.rig[key] = direct ? goal[key] : damp(stage.rig[key], goal[key], S.drag ? 14 : 3.4, dt);
       S.snap = false;
-      actor.set(S.stop, S.u, stage.rig.tx);
+      actor.set(S.stop, S.u);
       tags(actor.tags());
     },
   };

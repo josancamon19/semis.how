@@ -40,7 +40,7 @@ export const STOPS = [
     race: 2,
     speed: 'From 8 to 40 times a GPU’s speed',
     hint: 'Click the wafer to flaw it.',
-    secs: 8,
+    secs: 12,
   },
   {
     tab: 'Memory inside',
@@ -58,7 +58,7 @@ export const STOPS = [
     race: 1,
     speed: 'Nearly 3 times a GPU’s speed',
     hint: 'Click the board to send an answer down the line.',
-    secs: 6,
+    secs: 10,
   },
   {
     tab: 'Model built in',
@@ -77,7 +77,7 @@ export const STOPS = [
     race: 3,
     speed: 'About 70 times a GPU’s speed',
     hint: 'Click the chip to try loading another model.',
-    secs: 7,
+    secs: 10,
   },
 ];
 
