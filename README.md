@@ -43,4 +43,4 @@ The build also writes `sitemap.xml`. `public/` holds `robots.txt`, the icons, th
 | `src/three/` | The 3D scenes (GPU, crystal puller, EUV scanner, printed pattern and transistor, rack, data center, globe) |
 | `src/ui/` | Scroll director, explorer, diagram and company popover |
 
-Figures come from the research notes behind the page. Their sources are kept in the data files (the `src` fields and the third item of each fact) and in the company popover, not shown beside the text. Company data was checked on 26 November 2026; shares are rough, and their basis differs from stage to stage. The 3D scenes are diagrams: the notes on each step say what is simplified.
+Figures come from the research notes behind the page. Their sources are kept in the data files (the `src` fields and the third item of each fact) and in the company popover, not shown beside the text. Company data was checked on 26 November 2026, and market values are at the close on 14 December 2026; shares are rough, and their basis differs from stage to stage. The 3D scenes are diagrams: the notes on each step say what is simplified.
